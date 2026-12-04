@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="980" viewBox="0 0 440 490" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+  <defs>
+    <marker id="ar" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#8b93c9"/>
+    </marker>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eef0ff"/><stop offset="1" stop-color="#dfe5ff"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="440" height="490" fill="#fbfbfe"/>
+  <text x="220" y="26" font-size="17" font-weight="bold" fill="#1a1c26" text-anchor="middle">AI 漫剧全流程 · 系统流水线</text>
+  <text x="220" y="45" font-size="10.5" fill="#7b8193" text-anchor="middle">14 SKILL / 5 条预设链 · 零第三方依赖 · 离线可用</text>
+
+  <g stroke="#9aa4d8" stroke-width="1.4" fill="none" marker-end="url(#ar)">
+    <path d="M220,68 L220,82"/><path d="M220,110 L220,124"/><path d="M220,152 L220,166"/>
+    <path d="M220,194 L220,208"/><path d="M220,236 L220,250"/><path d="M220,278 L220,292"/>
+    <path d="M220,320 L220,334"/><path d="M220,362 L220,376"/><path d="M220,404 L220,418"/>
+  </g>
+  <g font-size="12.5" text-anchor="middle">
+    <rect x="106" y="40" width="228" height="28" rx="6" fill="url(#g1)" stroke="#8b93c9"/><text x="220" y="59" fill="#25305f">创意 / 小说正文</text>
+    <rect x="106" y="82" width="228" height="28" rx="6" fill="url(#g1)" stroke="#8b93c9"/><text x="220" y="101" fill="#25305f">剧本切分 · 角色场景识别</text>
+    <rect x="106" y="124" width="228" height="28" rx="6" fill="#e7dbff" stroke="#8b6fd0"/><text x="220" y="143" fill="#4a2c86">AI 导演分镜（标准 / 爆款）</text>
+    <rect x="106" y="166" width="228" height="28" rx="6" fill="url(#g1)" stroke="#8b93c9"/><text x="220" y="185" fill="#25305f">提示词引擎 · 多机位合并</text>
+    <rect x="106" y="208" width="228" height="28" rx="6" fill="url(#g1)" stroke="#8b93c9"/><text x="220" y="227" fill="#25305f">分镜配图（4 机位）</text>
+    <rect x="106" y="250" width="228" height="28" rx="6" fill="url(#g1)" stroke="#8b93c9"/><text x="220" y="269" fill="#25305f">TTS 配音 · 音乐音效</text>
+    <rect x="106" y="292" width="228" height="28" rx="6" fill="#fff0cf" stroke="#d5a534"/><text x="220" y="311" fill="#7a5600">爆款质检 + 投放前质检</text>
+    <rect x="106" y="334" width="228" height="28" rx="6" fill="#ffe4e4" stroke="#d06a6a"/><text x="220" y="353" fill="#8a2b2b">视频：报价 → 确认 → 200 元/月</text>
+    <rect x="106" y="376" width="228" height="28" rx="6" fill="#dff2e6" stroke="#4ea46f"/><text x="220" y="395" fill="#1e6437">ffmpeg 渲染（免费运镜 / 真视频）</text>
+    <rect x="106" y="418" width="228" height="28" rx="6" fill="url(#g1)" stroke="#8b93c9"/><text x="220" y="437" fill="#25305f">发布导出 · MP4 / 物料 ZIP</text>
+  </g>
+  <g font-size="10.5" fill="#6b7299">
+    <text x="20" y="143">director.js</text><text x="20" y="185">cinematic.js</text>
+    <text x="20" y="311">qc.js</text><text x="20" y="353">cost.js</text><text x="20" y="395">render.js</text>
+  </g>
+  <g stroke="#b9c0e8" stroke-width="1" stroke-dasharray="3 3" fill="none">
+    <path d="M334,138 L364,138"/><path d="M334,180 L364,180"/><path d="M334,306 L364,306"/><path d="M334,348 L364,348"/><path d="M334,390 L364,390"/>
+  </g>
+  <g font-size="9.5" fill="#7a82ad">
+    <text x="368" y="141">hit 链</text><text x="368" y="183">9 运镜</text><text x="368" y="309">评分</text><text x="368" y="351">闸门</text><text x="368" y="393">0 元</text>
+  </g>
+  <text x="220" y="471" font-size="10.5" fill="#8a90a8" text-anchor="middle">离线规则引擎永久可用 · 联网只做增强</text>
+</svg>

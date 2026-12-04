@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI 漫剧全流程</title>
+<link rel="stylesheet" href="/styles.css?v=20261203i" />
+</head>
+<body>
+
+<!-- 直接双击 index.html 打开时的引导页：file:// 协议下没有后端，必须走启动器 -->
+<div id="fileGuard" style="display:none;position:fixed;inset:0;z-index:9999;background:#f6f7f9;
+     font-family:'Microsoft YaHei',sans-serif;padding:8vh 24px;overflow:auto">
+  <div style="max-width:680px;margin:0 auto;background:#fff;border:1px solid #e3e6ea;border-radius:14px;padding:36px 40px">
+    <div style="font-size:22px;font-weight:700;color:#b45309;margin-bottom:8px">这个文件不能直接双击打开</div>
+    <div style="color:#6b7280;line-height:1.9;font-size:14px">
+      你正在以 <code style="background:#f1f3f5;padding:2px 6px;border-radius:4px">file://</code>
+      方式打开页面，这种方式没有后端服务，功能无法工作。
+    </div>
+    <div style="height:1px;background:#e3e6ea;margin:24px 0"></div>
+    <div style="font-size:15px;font-weight:600;margin-bottom:12px">正确的打开方式</div>
+    <ol style="color:#1f2328;line-height:2.2;font-size:14px;padding-left:20px;margin:0">
+      <li>回到应用文件夹（与 index.html 同级的上一层）</li>
+      <li>双击 <b style="color:#4f46e5">启动漫剧工具.bat</b></li>
+      <li>等黑窗口出现「已启动」，浏览器会自动打开
+        <code style="background:#f1f3f5;padding:2px 6px;border-radius:4px">http://127.0.0.1:8848</code></li>
+    </ol>
+    <div style="margin-top:22px;padding:14px 16px;background:#eef2ff;border-radius:9px;color:#4338ca;font-size:13px;line-height:1.9">
+      提示：如果双击 .bat 没有反应，请右键它选择「以管理员身份运行」，或先运行
+      <b>检查环境.bat</b> 查看诊断结果。
+    </div>
+  </div>
+</div>
+<script>
+  if (location.protocol === 'file:') {
+    document.getElementById('fileGuard').style.display = 'block';
+    var appEl = document.getElementById('app');
+    if (appEl) appEl.style.display = 'none';
+  }
+</script>
+
+<div id="app">
+
+  <div class="topbar">
+    <div class="logo">AI <span>漫剧</span> 全流程</div>
+    <div class="project-picker">
+      <select id="projectSelect"></select>
+    </div>
+    <button class="sm" id="btnNewProject">新建项目</button>
+    <button class="sm danger" id="btnDelProject">删除项目</button>
+    <div class="spacer"></div>
+    <button class="health-dot" id="healthBtn"><i></i><span id="healthText">体检中…</span></button>
+  </div>
+
+  <div id="capBanner" class="cap-banner" style="display:none"></div>
+
+  <div class="body">
+    <nav class="sidebar" id="nav">
+      <div class="sidebar-group">快速入口</div>
+      <div class="nav-item active" data-page="wb"><span class="idx">✦</span>创作片场（推荐）</div>
+      <div class="nav-item" data-page="director"><span class="idx">🎬</span>AI 导演分镜</div>
+
+      <div class="sidebar-group">全流程分步</div>
+      <div class="nav-item" data-page="script"><span class="idx">3</span>剧本分镜</div>
+      <div class="nav-item" data-page="cast"><span class="idx">4</span>角色场景</div>
+      <div class="nav-item" data-page="prompt"><span class="idx">5</span>画面提示词</div>
+      <div class="nav-item" data-page="image"><span class="idx">6</span>分镜配图/视频</div>
+      <div class="nav-item" data-page="audio"><span class="idx">7</span>配音与字幕</div>
+      <div class="nav-item" data-page="music"><span class="idx">8</span>配乐与背景</div>
+      <div class="nav-item" data-page="render"><span class="idx">9</span>渲染合成</div>
+      <div class="nav-item" data-page="publish"><span class="idx">10</span>发布导出</div>
+
+      <div class="sidebar-group">系统</div>
+      <div class="nav-item" data-page="apis"><span class="idx">⚙</span>能力接入</div>
+      <div class="nav-item" data-page="settings"><span class="idx">⚙</span>设置与体检</div>
+    </nav>
+
+    <main class="main">
+
+      <!-- 工作台：唯一主入口（创作片场） -->
+      <section class="page active" id="page-wb">
+        <div class="step-bar">
+          <div class="step-num">★</div>
+          <div class="step-text">
+            <div class="step-title">快速入口：创作片场</div>
+            <div class="step-comment">推荐首选 — 贴正文 → 保存切镜 → 一键出片，全流程自动跑完。已有项目可直接逐镜精修。</div>
+          </div>
+        </div>
+        <div class="wb wb-cine">
+          <div class="wb-hero">
+            <div class="wb-hero-side">
+              <select id="wbProject" class="wb-projsel"></select>
+              <button id="wbNew" class="wb-ghost">＋ 新建项目</button>
+              <button id="wbAdv" class="wb-ghost">逐镜精修 →</button>
+            </div>
+          </div>
+
+          <div class="wb-guide">
+            <div class="wb-steps-bar" id="wbSteps"><!-- 引导步骤条由 JS 渲染，完成后自动高亮下一步 --></div>
+            <div class="wb-next-hint" id="wbNextHint">先新建或选择一个项目，然后把正文贴入文本框</div>
+          </div>
+
+          <div class="wb-stage">
+            <div class="wb-tabs" id="wbTabs">
+              <button class="wb-tab active" data-mode="one"><span class="dot"></span>一键成片</button>
+              <button class="wb-tab" data-mode="image"><span class="dot"></span>图片生成</button>
+              <button class="wb-tab" data-mode="video"><span class="dot"></span>视频生成</button>
+              <button class="wb-tab" data-mode="voice"><span class="dot"></span>配音口型</button>
+              <div class="wb-tab-spacer"></div>
+              <span id="wbStat" class="wb-stat">—</span>
+            </div>
+
+            <div class="wb-card wb-create">
+              <textarea id="wbScript" class="wb-script" spellcheck="false"
+                placeholder="把小说或剧本正文贴到这里…&#10;选好下方参数，先「保存并切镜」，再点一键出片"></textarea>
+
+              <div class="wb-row">
+                <div class="wb-refs">
+                  <div class="wb-ref"><span class="ico">📝</span><div><b>正文</b><em id="wbRefTxt">未贴入</em></div></div>
+                  <div class="wb-ref"><span class="ico">🖼️</span><div><b>配图</b><em id="wbRefImg">未生成</em></div></div>
+                  <div class="wb-ref"><span class="ico">🎙️</span><div><b>配音</b><em id="wbRefAud">未生成</em></div></div>
+                  <div class="wb-ref"><span class="ico">👄</span><div><b>口型</b><em id="wbRefLip">未开启</em></div></div>
+                </div>
+                <div class="wb-primary">
+                  <button id="wbSave" class="wb-btn">保存并切镜</button>
+                  <button id="wbAll" class="wb-btn wb-btn-go">一键出片</button>
+                </div>
+              </div>
+
+              <div class="wb-chips" id="wbChips"><!-- 芯片由 JS 渲染，全部可点选 --></div>
+
+              <div class="wb-row wb-row-bottom">
+                <div class="wb-steps">
+                  <button id="wbImages" class="wb-step">补配图</button>
+                  <button id="wbTts" class="wb-step">做配音</button>
+                  <button id="wbLip" class="wb-step">对口型</button>
+                  <button id="wbRender" class="wb-step">合成成片</button>
+                </div>
+                <div id="wbLog" class="wb-log">等待操作</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="wb-bottom">
+            <div class="wb-card wb-result">
+              <div class="wb-title">成片结果</div>
+              <video id="wbVideo" controls playsinline></video>
+              <a id="wbDownload" class="wb-dl" download style="display:none">下载成片</a>
+              <div id="wbVideoHint" class="hint">还没有成片</div>
+              <div class="wb-paths" id="wbPaths">
+                <div class="wb-path-title">产物路径 <span class="hint">点「复制」取完整路径，到资源管理器直接打开</span></div>
+                <div class="wb-path-row"><span class="wb-path-k">配图目录</span><code class="wb-path-v" data-path="images">—</code><button class="wb-path-copy" data-copy="images">复制</button></div>
+                <div class="wb-path-row"><span class="wb-path-k">配音目录</span><code class="wb-path-v" data-path="audio">—</code><button class="wb-path-copy" data-copy="audio">复制</button></div>
+                <div class="wb-path-row"><span class="wb-path-k">口型目录</span><code class="wb-path-v" data-path="videos">—</code><button class="wb-path-copy" data-copy="videos">复制</button></div>
+                <div class="wb-path-row"><span class="wb-path-k">成片目录</span><code class="wb-path-v" data-path="output">—</code><button class="wb-path-copy" data-copy="output">复制</button></div>
+                <div class="wb-path-row"><span class="wb-path-k">成片文件</span><code class="wb-path-v" data-path="final">未生成</code><button class="wb-path-copy" data-copy="final">复制</button></div>
+              </div>
+            </div>
+            <div class="wb-card wb-shots-card">
+              <div class="wb-title">分镜一览 <span class="hint">点任意一行去逐镜精修</span></div>
+              <div id="wbShots" class="wb-shots"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      
+
+      <!-- 0 一键成片 -->
+      <section class="page" id="page-flow">
+        <div class="step-bar step-bar-warm">
+          <div class="step-num">0</div>
+          <div class="step-text">
+            <div class="step-title">一键成片（旧流程，推荐用创作片场）</div>
+            <div class="step-comment">贴正文 → 点一次 → 切分/角色/配图/配音/视频/渲染 全部自动跑完，幂等续跑。</div>
+          </div>
+        </div>
+        <h2>一键成片</h2>
+        <div class="desc">
+          贴正文 → 点一次 → 切分、识别角色、出设定图、写提示词、配图、配音、生成视频、渲染全部自动跑完。
+          每一步都幂等：中断后重新点，会从断点继续，已经做完的不会重复花钱。
+        </div>
+        <div class="card">
+          <h3>脚本 <span class="tag" id="flowProjectTag">未选择项目</span></h3>
+          <div class="row" style="align-items:stretch">
+            <textarea id="flowScript" rows="10" placeholder="把小说正文粘贴到这里，500 字左右就能跑一条 1 分钟短剧…"></textarea>
+          </div>
+          <div class="row">
+            <label class="fld"><span>每镜字数</span>
+              <input type="number" id="flowTarget" value="66" min="10" max="500" style="width:90px" /></label>
+            <button id="btnFlowSplit">保存正文并重切分</button>
+            <span class="hint" id="flowDirtyHint">正文改过会自动清掉旧的分镜、设定图、配图、配音、视频，全部重跑</span>
+          </div>
+          <div id="flowShotPreview" style="margin:8px 0"></div>
+          <div class="row">
+            <label class="switch"><input type="checkbox" id="flowGates" checked /> 关键帧审核闸门</label>
+            <span class="hint">开了闸门会停在「角色设定图」和「首镜出片」，让你先看脸和画风</span>
+          </div>
+          <div class="row">
+            <button class="primary" id="btnFlowRun">一键成片</button>
+            <span class="hint" id="flowHint">配音走 Edge（免费）· 配图/视频走 Agnes · 提示词走 DeepSeek</span>
+          </div>
+          <div id="flowState" style="margin-top:10px"></div>
+          <div id="flPreview"></div>
+        </div>
+        <div class="card">
+          <h3>跑完之后</h3>
+          <div class="row">
+            <button id="btnFlowRender">看成片</button>
+            <button id="btnFlowPublish">导出物料包</button>
+            <button id="btnFlowTune">逐镜微调</button>
+          </div>
+          <div class="hint">
+            自动流程不会替你挑图：想要更稳，跑完到「分镜配图」逐镜看一遍，不满意的单镜重出即可，其他镜不用动。
+          </div>
+        </div>
+      </section>
+
+      
+
+      
+
+      <!-- AI 导演分镜 -->
+      <section class="page" id="page-director">
+        <div class="step-bar">
+          <div class="step-num">🎬</div>
+          <div class="step-text">
+            <div class="step-title">AI 导演分镜 · 工业级提示词工程</div>
+            <div class="step-comment">导演兼提示词工程师：剧情切片 → 首帧构图 → 物理动态 → 声音设计。强制画质外挂词与动作拆解，输出纯 JSON。</div>
+          </div>
+        </div>
+        <h2>AI 导演分镜</h2>
+        <div class="desc">把小说交给导演，自动拆成 3–5 秒镜头。每镜含首帧生图提示词、图生视频提示词（时间轴＋物理反馈）、音效台词与质检负向词。</div>
+
+        <div class="card">
+          <h3>输入小说正文 <span class="tag">留空则用当前项目正文</span></h3>
+          <textarea id="dirScript" rows="8" spellcheck="false" placeholder="粘贴小说片段…导演会按 3–5 秒切片，并逐镜设计画面与动态。"></textarea>
+          <div class="dir-mode" id="dirMode">
+            <button class="dir-mode-btn active" data-mode="std">
+              <b>标准导演预设</b><span>剧情切片 · 首帧构图 · 物理动态</span>
+            </button>
+            <button class="dir-mode-btn" data-mode="hit">
+              <b>🔥 爆款总导演</b><span>红果榜一法则 · 15 秒爆点 · 生理微表情</span>
+            </button>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <label class="switch"><input type="checkbox" id="dirUseAI" checked /> 用大模型按导演规范改写（关闭则用离线规则编译）</label>
+            <button class="primary" id="dirGenerate">生成导演分镜</button>
+            <span class="hint" id="dirState"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>导演规范（内置铁律）<span class="tag" id="dirSpecTag">system prompt · 可复制给任意模型</span></h3>
+          <div id="dirSpec" class="dir-spec"><div class="empty">加载中…</div></div>
+          <div class="row" style="margin-top:10px">
+            <button id="dirCopySpec">复制系统提示词</button>
+            <span class="hint">画质外挂词、动作拆解、环境交互、纯 JSON 输出均已固化。</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>分镜结果 <span class="tag" id="dirCount">尚未生成</span></h3>
+          <div class="dir-summary" id="dirSummary"></div>
+          <div id="dirAudit" class="dir-audit"></div>
+          <div id="dirBoards" class="dir-boards"><div class="empty">点击「生成导演分镜」开始</div></div>
+          <div class="row" style="margin-top:12px">
+            <button class="primary" id="dirApply">应用到当前项目</button>
+            <button id="dirExport">导出 JSON</button>
+            <button id="dirCopyJson">复制 JSON</button>
+            <span class="hint" id="dirApplyState"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 剧本分镜 -->
+      <section class="page" id="page-script">
+        <div class="step-bar step-bar-warm">
+          <div class="step-num">3</div>
+          <div class="step-text">
+            <div class="step-title">步骤 3：导入正文 → 自动切分镜头</div>
+            <div class="step-comment">粘贴小说正文或从 txt 导入 → 自动清洗水印广告 → 按字数/句数切成镜头（每镜 66 字 ≈ 12 秒）。可导出三层脚本给视觉总监。</div>
+          </div>
+        </div>
+        <h2>剧本 → 分镜</h2>
+        <div class="desc">粘贴或导入小说正文，自动清洗水印广告、按字数或句数切成镜头，每一镜就是后面一张图 + 一段配音。</div>
+        <div class="card">
+          <h3>导入剧本</h3>
+          <div class="row">
+            <label class="fld"><span>切分方式</span>
+              <select id="splitMode">
+                <option value="chars">按字数</option>
+                <option value="sentence">按句数</option>
+              </select></label>
+            <label class="fld"><span>每镜字数（66 字 ≈ 12 秒）</span>
+              <input type="number" id="splitTarget" value="66" min="10" max="500" style="width:110px" /></label>
+            <label class="fld"><span>清洗选项</span>
+              <select id="cleanOpts" multiple size="3" style="height:auto">
+                <option value="denoise" selected>去除水印广告与外链</option>
+                <option value="stripMarks" selected>去除特殊符号标记</option>
+              </select></label>
+          </div>
+          <div class="row" style="align-items:stretch">
+            <textarea id="scriptText" rows="14" placeholder="把小说正文粘贴到这里…"></textarea>
+          </div>
+          <div class="row">
+            <button id="btnPickScriptFile">从 txt 文件导入…</button>
+            <button class="primary" id="btnSplitScript">切分为镜头</button>
+            <button id="btnExportScriptJson">导出三层脚本</button>
+            <button id="btnExportScriptJsonAI" title="按视觉总监契约用大模型重写提示词">AI 润色版</button>
+            <span class="hint" id="scriptStat"></span>
+          </div>
+          <div id="scriptJsonOut" style="margin-top:10px"></div>
+          <div class="hint">只切分不花算力；要一次跑完（含配图、配音、视频、成片），去左侧「0 一键成片」。</div>
+        </div>
+        <div class="card" style="border-left:4px solid #4f46e5">
+          <h3>接入分镜脚本 <span class="tag">换剧本专用 · 导入后全量重算提示词</span></h3>
+          <div class="desc" style="margin:0 0 10px">已经有写好的分镜表时用这里：粘贴分镜 → 自动解析镜号 / 景别 / 时长 / 运镜 / 情绪 / 台词 → 一次性重写生图提示词和视频提示词。</div>
+          <div class="row" style="align-items:stretch">
+            <textarea id="sbScriptText" rows="9" placeholder="支持三种格式：
+① 表格（推荐）：| 镜号 | 景别 | 时长 | 运镜 | 情绪 | 台词 |
+② 编号段落：S1 大远景·俯拍 9s 【压迫】第二纪元2197年，地球成了废墟
+③ JSON 数组：[{ index:1, text:'…', shotType:'近景', duration:6 }]"></textarea>
+          </div>
+          <div class="row">
+            <button class="primary" id="btnImportStoryboard">解析并更新全部提示词</button>
+            <button id="btnRefreshPromptsOnly" title="不换分镜，只按当前正文重算生图 + 视频提示词">仅重算提示词</button>
+            <label class="switch" style="align-self:flex-end;padding-bottom:8px"><input type="checkbox" id="sbUseLLM" /> 用大模型改写</label>
+            <span class="hint" id="sbImportStat"></span>
+          </div>
+          <div id="sbImportOut" style="margin-top:10px"></div>
+          <div class="hint">导入会替换当前全部镜头与素材挂接（换剧本本来就该重出图）；只是想微调提示词时用「仅重算提示词」。</div>
+        </div>
+        <div class="card">
+          <h3>节奏校验 <span class="tag">前 3 秒有钩子、每 15 秒有反转，缺哪补哪</span></h3>
+          <div class="row">
+            <button id="btnRhythmCheck">检查当前剧本</button>
+            <span class="hint">只做规则判断，不联网不花钱；分镜时长按 5.5 字/秒折算</span>
+          </div>
+          <div id="rhythmCheckResult"></div>
+        </div>
+        <div class="card">
+          <h3>分镜列表 <span class="tag" id="shotCountTag"></span></h3>
+          <div id="shotArea"><div class="empty">还没有分镜，先在上一步导入剧本。</div></div>
+        </div>
+        <div class="card">
+          <h3>分镜设计（进阶） <span class="tag">景别 / 情绪 / 运镜 / 转场，逐镜单独设定</span></h3>
+          <div class="hint" style="margin-bottom:10px">
+            留「自动」即跟随全局设置。这里改动会直接影响渲染时的运镜与黑场过渡，也会写进分镜表交付给剪辑。
+          </div>
+          <div id="shotDesignArea"><div class="empty">还没有分镜</div></div>
+        </div>
+      </section>
+
+      <!-- 4 角色场景 -->
+      <section class="page" id="page-cast">
+        <div class="step-bar step-bar-alt">
+          <div class="step-num">4</div>
+          <div class="step-text">
+            <div class="step-title">步骤 4：角色与场景设定</div>
+            <div class="step-comment">AI 自动从正文识别角色 → 批量出角色四视图（正/侧/背/特写）作为后续出图的视觉基准，保证同一角色跨镜长相一致。</div>
+          </div>
+        </div>
+        <h2>角色与场景设定</h2>
+        <div class="desc">
+          这里定义的外观与场景描述会直接写进画面提示词 —— 这是「同一个角色从头到尾长得一样」的关键。
+          参考图可选：手动上传，或交给图片接口生成一张，作为后续出图的视觉基准。
+        </div>
+        <div class="card">
+          <h3>AI 自动建组 <span class="tag">从正文识别角色与场景，再批量出设定图</span></h3>
+          <div class="row">
+            <button class="primary" id="btnExtractCast">从剧本识别角色与场景</button>
+            <button id="btnPackChars">批量出角色四视图</button>
+            <button id="btnPackScenes">批量出场景图</button>
+            <span class="hint" id="castPackState"></span>
+          </div>
+          <div class="hint" style="margin-top:8px">
+            角色四视图 = 正面 / 侧面 / 背面 / 头部特写，纯白底竖版，无道具无文字；生成后自动成为该角色的参考图，
+            后续分镜配图会带上它，保证同一角色跨镜长相一致。场景图为竖版环境概念图，不含人物。
+            两张都按 1080×1920 出。
+          </div>
+        </div>
+        <div class="card">
+          <h3>角色 <span class="tag">姓名必填，其余越细越稳</span></h3>
+          <div class="row">
+            <label class="fld"><span>姓名</span><input type="text" id="castName" placeholder="沈清宁" /></label>
+            <label class="fld"><span>别名</span><input type="text" id="castAlias" placeholder="清宁,嫡女" /></label>
+            <label class="fld"><span>身份</span><input type="text" id="castIdentity" placeholder="沈府嫡长女" /></label>
+            <label class="fld"><span>年龄</span><input type="text" id="castAge" placeholder="18" style="width:80px" /></label>
+            <button class="primary" id="btnAddCast" style="align-self:flex-end">添加角色</button>
+          </div>
+          <div id="castList" class="cast-list"></div>
+        </div>
+        <div class="card">
+          <h3>道具 <span class="tag">推动剧情的实物：存折、汇款单、房契、病历…</span></h3>
+          <div id="propList" class="cast-list"></div>
+        </div>
+        <div class="card">
+          <h3>场景 <span class="tag">统一地点、光色与陈设</span></h3>
+          <div class="row">
+            <label class="fld"><span>场景名</span><input type="text" id="sceneName" placeholder="冷宫偏殿" /></label>
+            <label class="fld grow"><span>描述</span><input type="text" id="sceneDesc" placeholder="漏雨的窗、霉味、半截烛台" /></label>
+            <label class="fld"><span>色调 / 光线</span><input type="text" id="sceneTone" placeholder="冷灰、烛光" style="width:140px" /></label>
+            <button class="primary" id="btnAddScene" style="align-self:flex-end">添加场景</button>
+          </div>
+          <div id="sceneList" class="cast-list"></div>
+        </div>
+      </section>
+
+      <!-- 5 画面提示词 -->
+      <section class="page" id="page-prompt">
+        <div class="step-bar">
+          <div class="step-num">5</div>
+          <div class="step-text">
+            <div class="step-title">步骤 5：生成/润色画面提示词</div>
+            <div class="step-comment">离线引擎永久可用；接入大模型后可联网生成更贴合剧情的画面描述。支持电影感分层增强 + 同场种子继承，消除跳脸。</div>
+          </div>
+        </div>
+        <h2>画面提示词</h2>
+        <div class="desc">为每一镜生成 AI 绘画提示词。离线引擎永久可用；填写大模型 API 后可联网生成更贴合剧情的画面描述。</div>
+        <div class="card">
+          <h3>统一风格与角色一致性</h3>
+          <div class="row">
+            <label class="fld"><span>提示词语言</span>
+              <select id="stylePromptLang">
+                <option value="zh">中文（Agnes / 即梦 / 通义等）</option>
+                <option value="en">英文（SD / MJ / 本地 ComfyUI）</option>
+              </select></label>
+          </div>
+          <div class="row">
+            <label class="fld grow"><span>风格前缀（英文）</span>
+              <input type="text" id="stylePrefix" /></label>
+          </div>
+          <div class="row">
+            <label class="fld grow"><span>画质后缀</span><input type="text" id="styleSuffix" /></label>
+          </div>
+          <div class="row">
+            <label class="fld grow"><span>通用负向提示词</span><input type="text" id="styleNegative" /></label>
+          </div>
+          <div class="row">
+            <label class="fld"><span>运镜方式</span>
+              <select id="styleMotion">
+                <option value="zoomIn">缓慢推近</option>
+                <option value="zoomOut">缓慢拉远</option>
+                <option value="alternate">推拉交替</option>
+                <option value="random">随机横移/推拉</option>
+                <option value="none">静止</option>
+              </select></label>
+            <button id="btnSaveStyle" class="primary">保存风格设置</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>电影感增强 <span class="tag">分层提示词 + 运镜术语 + 同场种子继承</span></h3>
+          <div class="desc" style="margin-top:0">
+            把「画面描述」补成「导演指令」：全局画风层 → 场景层 → 镜头层，再加运镜，以及「起始状态 → 主体动作 → 摄影机路径 → 环境响应 → 新信息 → 结束状态」的动作结构。
+            同一场景的镜头共用一个基准种子、只做 10~40 的小幅偏移，连续分镜不再跳脸。
+          </div>
+          <div class="row">
+            <label class="fld"><span>默认运镜</span><select id="cineCamera"></select></label>
+            <button class="primary" id="btnCinePrompts" style="align-self:flex-end">批量增强全部镜头</button>
+            <span class="hint grow" id="cineState"></span>
+          </div>
+          <div class="hint" id="cineLib"></div>
+          <div id="cineResult"></div>
+        </div>
+
+        <div class="card">
+          <h3>角色与场景一致性 <span class="tag">命中角色名的镜头会自动带上外貌描述</span></h3>
+          <div id="castSummary" class="hint">还没有角色设定</div>
+          <div class="row" style="margin-top:12px">
+            <button id="btnGoCast">前往「角色场景」完善设定 →</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>生成</h3>
+          <div class="row">
+            <label class="fld"><span>生成引擎</span>
+              <select id="promptEngine">
+                <option value="offline">离线引擎（无需联网）</option>
+                <option value="llm">大模型（需在设置中配置）</option>
+              </select></label>
+            <span class="hint" id="llmState" style="align-self:flex-end;padding-bottom:8px"></span>
+            <button class="primary" id="btnGenPrompts">生成全部提示词</button>
+            <button id="btnExportPrompts">导出提示词 txt</button>
+          </div>
+          <div id="promptResult"></div>
+        </div>
+
+        <div class="card">
+          <h3>提示词明细</h3>
+          <div id="promptTable"><div class="empty">尚未生成提示词</div></div>
+        </div>
+      </section>
+
+      <!-- 6 分镜配图 -->
+      <section class="page" id="page-image">
+        <div class="step-bar step-bar-ok">
+          <div class="step-num">6</div>
+          <div class="step-text">
+            <div class="step-title">步骤 6：生成分镜配图 / 真视频片段</div>
+            <div class="step-comment">两阶段出图：低清预演 → 勾选晋级 2K（废片不心疼）。真视频需在「能力接入」配好视频 API Key（Seedance 2.0 / Kling / MiniMax）。</div>
+          </div>
+        </div>
+        <h2>分镜配图</h2>
+        <div class="desc">用即梦 / Midjourney / SD 生成图片后，按文件名顺序批量挂接到每一镜；也可以逐镜上传。缺图时会自动生成占位图，保证后续合成不被中断。</div>
+        <div class="card">
+          <h3>两阶段出图 <span class="tag">低清预演 → 人工勾选 → 晋级 2K，废片不心疼</span></h3>
+          <div class="desc" style="margin-top:0">
+            先用便宜的低清档把 14 镜全跑一遍（Agnes 走 1K 档，其余协议 768 宽），只检查构图、人物、光影；
+            确认后在下方表格勾选要留下的镜头，再花钱晋级成 2K 正片。抽卡失败的镜头直接不晋级，算力不浪费。
+          </div>
+          <div class="row">
+            <button id="btnPreviewImages">① 生成全部低清预演</button>
+            <button class="primary" id="btnPromoteImages">② 勾选的预演晋级 2K</button>
+            <label class="switch" style="align-self:flex-end;padding-bottom:8px"><input type="checkbox" id="imgSkipDone" checked /> 跳过已完成（断点续跑）</label>
+            <span class="hint grow" id="previewState"></span>
+          </div>
+          <div id="previewResult"></div>
+          <div id="metricsBox" style="margin-top:10px"></div>
+        </div>
+        <div class="card">
+          <h3>AI 一键出图 <span class="tag">需先在「能力接入」配置图片生成</span></h3>
+          <div class="row">
+            <span class="hint grow" id="imgApiState">检查配置中…</span>
+            <label class="fld"><span>每镜张数</span><input type="number" id="imgCount" value="4" min="1" max="8" style="width:96px" /></label>
+            <button id="btnStoryboard">导出分镜 JSON</button>
+            <button class="primary" id="btnGenImages">为全部镜头生成配图</button>
+          </div>
+          <div class="hint" style="margin-top:6px">每镜至少 4 张不同机位：单张图片画面不会动，多张轮流上屏才像视频。</div>
+          <div id="imgGenResult"></div>
+        </div>
+        <div class="card">
+          <h3>AI 一键生成视频 <span class="tag">需先在「能力接入」配置视频生成</span></h3>
+          <div class="row">
+            <span class="hint grow" id="vidApiState">检查配置中…</span>
+          </div>
+          <div id="vidMotionSummary" class="alert info" style="margin:0 0 10px">正在评估各镜动作强度…</div>
+          <div class="row">
+            <label class="fld"><span>起始镜号</span><input type="number" id="genVidStart" value="1" min="1" style="width:110px" /></label>
+            <label class="fld"><span>生成镜数</span><input type="number" id="genVidCount" value="1" min="1" style="width:110px" /></label>
+            <button class="primary" id="btnGenVideos">生成视频片段</button>
+            <label class="switch" style="align-self:flex-end;padding-bottom:8px"><input type="checkbox" id="vidSmartMode" checked /> 智能分流（跳过静态镜，省费用）</label>
+            <label class="switch" style="align-self:flex-end;padding-bottom:8px"><input type="checkbox" id="vidSkipDone" checked /> 跳过已有视频</label>
+            <button class="sm" id="btnMotionRefresh">重新评估</button>
+          </div>
+          <div class="hint">智能分流开启时：只有「动作镜」调用真视频，「静态/字幕镜」自动跳过，改用图片运镜（免费）。关掉则强制全部生成。</div>
+          <div id="genVidResult"></div>
+        </div>
+        <div class="card">
+          <h3>批量挂接</h3>
+          <div class="row">
+            <label class="fld grow"><span>图片目录（按文件名顺序对应第 1、2、3…镜）</span>
+              <input type="text" id="imgDir" placeholder="选择存放生成图的文件夹" /></label>
+            <button id="btnPickImgDir" style="align-self:flex-end">浏览…</button>
+          </div>
+          <div class="row">
+            <label class="fld"><span>起始镜号</span><input type="number" id="imgStartIndex" value="1" min="1" style="width:110px" /></label>
+            <button class="primary" id="btnAssocImages">按顺序挂接</button>
+            <span class="hint" id="imgScanInfo"></span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>挂接视频片段 <span class="tag">有视频的镜头会直接用视频画面，不再做图片推拉</span></h3>
+          <div class="row">
+            <label class="fld grow"><span>视频目录（按文件名顺序对应镜号，支持 mp4/mov/mkv/webm）</span>
+              <input type="text" id="vidDir" placeholder="选择存放视频片段的文件夹" /></label>
+            <button id="btnPickVidDir" style="align-self:flex-end">浏览…</button>
+          </div>
+          <div class="row">
+            <label class="fld"><span>起始镜号</span><input type="number" id="vidStartIndex" value="1" min="1" style="width:110px" /></label>
+            <button id="btnAssocVideos">按顺序挂接视频</button>
+            <button id="btnClearVideos">清除全部视频挂接</button>
+            <span class="hint" id="vidInfo"></span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>逐镜配图 <span class="tag">点击缩略图可更换；拖入文件亦可上传</span></h3>
+          <div id="imageTable"><div class="empty">还没有分镜</div></div>
+        </div>
+      </section>
+
+      <!-- 7 配音与字幕 -->
+      <section class="page" id="page-audio">
+        <div class="step-bar step-bar-alt">
+          <div class="step-num">7</div>
+          <div class="step-text">
+            <div class="step-title">步骤 7：配音合成 + 时间轴 + 字幕</div>
+            <div class="step-comment">Edge TTS 免费可用；接入云端 TTS 后可分角色音色。自动按引号拆分旁白/对白并合并成镜音轨。支持口型视频生成。</div>
+          </div>
+        </div>
+        <h2>配音与字幕</h2>
+        <div class="desc">每一镜对应一段配音。可以用系统 TTS 生成、批量挂接已有音频文件，或留空保持静音。时长会自动读取真实音频长度来校准时间轴。</div>
+        <div class="card">
+          <h3>批量挂接配音</h3>
+          <div class="row">
+            <label class="fld grow"><span>音频目录（按文件名顺序对应镜号）</span>
+              <input type="text" id="audDir" placeholder="选择存放 mp3/wav 的文件夹" /></label>
+            <button id="btnPickAudDir" style="align-self:flex-end">浏览…</button>
+          </div>
+          <div class="row">
+            <label class="fld"><span>起始镜号</span><input type="number" id="audStartIndex" value="1" min="1" style="width:110px" /></label>
+            <button class="primary" id="btnAssocAudio">按顺序挂接</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>在线合成配音 <span class="tag">需在设置中配置 TTS 接口</span></h3>
+          <div class="row">
+            <span class="hint grow" id="ttsState"></span>
+            <button id="btnAssignVoices">自动分配角色音色</button>
+            <button id="btnAutoSfx">补全场景环境音</button>
+            <button id="btnTtsAll">为全部镜头合成配音</button>
+          </div>
+          <div class="hint" style="margin-top:6px">配音时会按引号拆出台词：旁白用旁白音色，对白用各自角色音色，再合并成该镜音轨；环境音按画面关键词自动生成（雨、风、人群、火、水、紧张、室内）。</div>
+          <div id="ttsResult"></div>
+        </div>
+        <div class="card">
+          <h3>时间轴与字幕</h3>
+          <div class="row">
+            <button class="primary" id="btnRefreshDur">刷新时长与字幕</button>
+            <button id="btnExportSrt">导出 SRT 字幕</button>
+            <button id="btnExportTsv">导出分镜表</button>
+            <span class="hint" id="totalDur"></span>
+          </div>
+          <div id="timelineArea"></div>
+        </div>
+      </section>
+
+      <!-- 8 配乐与背景 -->
+      <section class="page" id="page-music">
+        <div class="step-bar step-bar-warm">
+          <div class="step-num">8</div>
+          <div class="step-text">
+            <div class="step-title">步骤 8：背景音乐 + 环境音效</div>
+            <div class="step-comment">自动扫描本机素材库（需在「设置」添加音乐目录）。背景音乐 + 风声/雨声/街市底噪叠加，配音时自动压低配乐。</div>
+          </div>
+        </div>
+        <h2>配乐与背景</h2>
+        <div class="desc">素材库直接读取本机已存在的音乐与解压视频，不复制、不移动原文件。</div>
+        <div class="card">
+          <h3>背景音乐</h3>
+          <div class="row">
+            <label class="fld"><span>音量</span>
+              <input type="range" id="bgmVol" min="0" max="100" value="22" /></label>
+            <span class="hint" id="bgmVolText">22%</span>
+            <button id="btnClearBgm">不使用配乐</button>
+          </div>
+          <div class="alert info" id="bgmEmpty" style="display:none">没有扫描到素材库。可到「设置与体检」添加音乐目录。</div>
+          <div id="bgmGroups"></div>
+        </div>
+        <div class="card">
+          <h3>环境音效轨 <span class="tag">风声 / 雨声 / 街市底噪，整片循环叠加</span></h3>
+          <div class="row">
+            <label class="fld"><span>音效音量</span>
+              <input type="range" id="sfxVol" min="0" max="100" value="50" /></label>
+            <span class="hint" id="sfxVolText">50%</span>
+            <button id="btnClearSfx">不使用音效</button>
+          </div>
+          <div class="hint" id="sfxPicked" style="margin-bottom:8px"></div>
+          <div id="sfxGroups"></div>
+        </div>
+        <div class="card">
+          <h3>当前选中</h3>
+          <div class="kv" id="musicSummary"></div>
+        </div>
+      </section>
+
+      <!-- 9 渲染合成 -->
+      <section class="page" id="page-render">
+        <div class="step-bar step-bar-ok">
+          <div class="step-num">9</div>
+          <div class="step-text">
+            <div class="step-title">步骤 9：渲染导出成片</div>
+            <div class="step-comment">把画面序列 + 配音 + 字幕 + 配乐合成竖屏成片。有真视频的镜直接用视频，无视频用多图推拉兜底。可选片头/片尾/黑场转场。</div>
+          </div>
+        </div>
+        <h2>渲染导出</h2>
+        <div class="desc">把画面序列、配音、字幕、配乐合成为竖屏成片。缺图会自动用占位图代替，缺配音自动补静音轨，流程不会被单个素材卡死。</div>
+        <div class="card">
+          <h3>渲染参数</h3>
+          <div class="row">
+            <label class="fld grow"><span>成片文件名</span>
+              <input type="text" id="renderName" placeholder="留空使用剧名" /></label>
+            <label class="fld"><span>字幕烧录</span>
+              <select id="burnSub"><option value="1">烧录到画面</option><option value="0">仅输出外挂字幕</option></select></label>
+          </div>
+          <div class="row">
+            <button class="primary" id="btnRender">开始渲染</button>
+            <button id="btnCancelRender">取消</button>
+            <button id="btnOpenOutput">打开输出目录</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>成片结构 <span class="tag">片头 / 转场 / 字幕样式 / 片尾</span></h3>
+          <div class="row">
+            <label class="fld"><span>镜头转场</span>
+              <select id="renderTransition">
+                <option value="fade">黑场淡入淡出（更像漫剧）</option>
+                <option value="none">直接硬切（更快）</option>
+              </select></label>
+            <label class="fld"><span>淡入淡出（秒）</span>
+              <input type="number" id="renderFade" step="0.05" min="0.08" max="0.5" style="width:110px" /></label>
+            <label class="fld"><span>字幕样式</span>
+              <select id="subPreset">
+                <option value="classic">经典白字黑边</option>
+                <option value="drama">短剧大字（暖黄加粗）</option>
+                <option value="elegant">素雅小字</option>
+                <option value="boxed">黑底白字</option>
+                <option value="none">不烧字幕（只出外挂）</option>
+              </select></label>
+            <label class="switch" style="align-self:flex-end;padding-bottom:9px">
+              <input type="checkbox" id="renderDucking" /> 配音时自动压低配乐</label>
+          </div>
+          <div class="row">
+            <label class="switch"><input type="checkbox" id="introEnabled" /> 片头标题卡</label>
+            <label class="fld grow"><span>片头主标题</span><input type="text" id="introTitle" placeholder="留空则用发布标题" /></label>
+            <label class="fld grow"><span>片头副标题</span><input type="text" id="introSub" placeholder="如：全集 1-12" /></label>
+            <label class="fld"><span>时长(秒)</span><input type="number" id="introDur" min="1" max="8" step="0.5" style="width:100px" /></label>
+          </div>
+          <div class="row">
+            <label class="switch"><input type="checkbox" id="outroEnabled" /> 片尾素材</label>
+            <label class="fld grow"><span>片尾视频</span><input type="text" id="outroFootage" placeholder="选一段解压视频收尾（可留空）" /></label>
+            <button id="btnPickOutro" style="align-self:flex-end">浏览…</button>
+            <label class="fld"><span>时长(秒)</span><input type="number" id="outroDur" min="1" max="20" step="0.5" style="width:100px" /></label>
+          </div>
+          <div class="row">
+            <button class="primary" id="btnSaveRender">保存成片设置</button>
+            <span class="hint">片头/字幕会自带时间轴偏移，不必手动调字幕</span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>渲染进度</h3>
+          <div id="renderStatus"><div class="empty">尚未开始渲染</div></div>
+          <div id="renderPlayer"></div>
+        </div>
+        <div class="card">
+          <h3>历史任务</h3>
+          <div id="jobList"></div>
+        </div>
+      </section>
+
+      <!-- 10 发布导出 -->
+      <section class="page" id="page-publish">
+        <div class="step-bar step-bar-ok">
+          <div class="step-num">10</div>
+          <div class="step-text">
+            <div class="step-title">步骤 10：成片预览与导出</div>
+            <div class="step-comment">直接预览最终成片，确认满意后一键导出 MP4 到本地。</div>
+          </div>
+        </div>
+        <h2>发布导出</h2>
+        <div class="desc">这里只做两件事：看最终成片、把成片导出到本地。</div>
+        <div class="card">
+          <h3>投放前质检 <span class="tag" id="qcScoreTag">尚未质检</span></h3>
+          <div class="desc" style="margin-bottom:10px">按红果算法逻辑打分：前 3 秒奇观、15 秒爆点密度、微表情有效性。不合格项会直接指出重做哪一镜。</div>
+          <div id="qcPanel"><div class="empty">正在质检…</div></div>
+          <div class="row" style="margin-top:10px">
+            <button id="btnRunQc">重新质检</button>
+            <span class="hint" id="qcState"></span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>最终成片预览</h3>
+          <div id="publishPlayer"><div class="empty">正在读取成片…</div></div>
+        </div>
+        <div class="card">
+          <h3>导出成片</h3>
+          <div class="row">
+            <button class="primary" id="btnExportVideo" disabled>导出 MP4</button>
+            <span class="hint" id="exportState"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 11 能力接入 -->
+      <section class="page" id="page-apis">
+        <div class="step-bar step-bar-soft">
+          <div class="step-num">⚙</div>
+          <div class="step-text">
+            <div class="step-title">系统：能力接入（API Key 管理）</div>
+            <div class="step-comment">集中管理大模型 / 图片生成 / 视频生成 / 语音合成接口。填好 → 保存 → 测试连接，绿色即可用。不配置任何一项，离线引擎照常工作。</div>
+          </div>
+        </div>
+        <h2>能力接入</h2>
+        <div class="desc">
+          这里集中管理所有需要外部接口的功能。<b>每张卡片都遵循同一套字段与同一套测试方式</b>：
+          填好 → 保存 → 点「测试连接」，看到绿色「连接成功」即代表配置可用。
+          不配置任何一项，应用仍可用离线引擎完成全部流程。
+        </div>
+
+        <div class="card" id="capOverviewCard">
+          <h3>总览 <span class="tag">配置状态一览</span></h3>
+          <div id="capOverview" class="cap-overview"></div>
+          <div class="row" style="margin-top:12px">
+            <button class="primary" id="btnTestAll">一键测试全部</button>
+            <span class="hint">测试会发起一次真实请求，图片生成会消耗 1 次额度</span>
+          </div>
+        </div>
+
+        <div id="capCards"></div>
+
+        <div class="card">
+          <h3>本地 ComfyUI <span class="tag">锁脸重绘 / 零边际成本出图（可选）</span></h3>
+          <div class="desc" style="margin-top:0">
+            装好 ComfyUI 后，把「Save (API Format)」导出的工作流 JSON 粘贴进来，就能把图片通道切到本地：角色卡、锁脸重绘都不再花云端的钱。
+            没装环境时保持「云端图片接口」，不影响现有出图。
+          </div>
+          <div class="row">
+            <label class="fld"><span>出图通道</span>
+              <select id="comfyChannel">
+                <option value="cloud">云端图片接口</option>
+                <option value="comfy">本地 ComfyUI</option>
+              </select></label>
+            <label class="switch" style="align-self:flex-end;padding-bottom:8px"><input type="checkbox" id="comfyEnabled" /> 启用本地通道</label>
+            <label class="switch" style="align-self:flex-end;padding-bottom:8px"><input type="checkbox" id="comfyUnload" checked /> 出图后卸载模型（省显存）</label>
+          </div>
+          <div class="row">
+            <label class="fld grow"><span>服务地址</span><input type="text" id="comfyBase" placeholder="http://127.0.0.1:8188" /></label>
+            <label class="fld"><span>默认尺寸</span><input type="text" id="comfySize" placeholder="1080x1920" style="width:120px" /></label>
+          </div>
+          <div class="row">
+            <label class="fld grow"><span>工作流 JSON（API 格式，可直接粘贴）</span>
+              <textarea id="comfyWorkflow" rows="3" placeholder='留空 = 使用内置锁脸工作流（SD1.5 + 双 IP-Adapter）'></textarea></label>
+          </div>
+          <div class="row">
+            <label class="fld grow"><span>或工作流文件路径</span><input type="text" id="comfyWorkflowPath" placeholder="D:\ComfyUI\workflows\manju_api.json" /></label>
+            <label class="fld grow"><span>负向提示词（可选）</span><input type="text" id="comfyNegative" placeholder="lowres, bad hands, watermark" /></label>
+          </div>
+          <div class="row">
+            <label class="fld"><span>脸部约束权重</span><input type="number" step="0.05" min="0" max="1.5" id="comfyFaceW" placeholder="0.5" style="width:90px" /></label>
+            <label class="fld"><span>画风约束权重</span><input type="number" step="0.05" min="0" max="1.5" id="comfyStyleW" placeholder="0.6" style="width:90px" /></label>
+            <label class="fld"><span>采样步数</span><input type="number" min="8" max="60" id="comfySteps" placeholder="24" style="width:90px" /></label>
+            <label class="fld"><span>CFG</span><input type="number" step="0.1" min="1" max="15" id="comfyCfg" placeholder="7" style="width:90px" /></label>
+          </div>
+          <div class="row">
+            <label class="fld"><span>正向提示词节点</span><input type="text" id="comfyMapPrompt" placeholder="6.inputs.text" /></label>
+            <label class="fld"><span>第二段正向节点</span><input type="text" id="comfyMapPrompt2" placeholder="可选，长提示词分块" /></label>
+            <label class="fld"><span>负向节点</span><input type="text" id="comfyMapNegative" placeholder="7.inputs.text" /></label>
+            <label class="fld"><span>种子节点</span><input type="text" id="comfyMapSeed" placeholder="3.inputs.seed" /></label>
+          </div>
+          <div class="row">
+            <label class="fld"><span>参考图节点</span><input type="text" id="comfyMapImage" placeholder="10.inputs.image" /></label>
+            <label class="fld"><span>第二参考图</span><input type="text" id="comfyMapImage2" placeholder="可选" /></label>
+            <label class="fld"><span>宽节点</span><input type="text" id="comfyMapWidth" placeholder="5.inputs.width" /></label>
+            <label class="fld"><span>高节点</span><input type="text" id="comfyMapHeight" placeholder="5.inputs.height" /></label>
+          </div>
+          <div class="row">
+            <button class="primary" id="btnComfySave">保存 ComfyUI 配置</button>
+            <button id="btnComfyTest">测试连接</button>
+            <span class="hint grow" id="comfyState"></span>
+          </div>
+          <div class="hint">
+            映射填「节点 id.参数名」，例如 KSampler 的种子是 <code>3.inputs.seed</code>。测试连接会同时检查这些节点是否存在，缺哪个会直接列出来。
+            工作流留空时用内置锁脸工作流：<code>ip-adapter-plus-face</code> 管五官、<code>ip-adapter_sd15</code> 管轮廓画风，长提示词自动分两段编码。
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>接入常见问题</h3>
+          <div class="hint" style="line-height:2">
+            <b>Base URL 该填什么？</b> 填到 <code>/v1</code> 为止，例如 <code>https://api.deepseek.com/v1</code>、
+            <code>https://dashscope.aliyuncs.com/compatible-mode/v1</code>；不要填网页地址或带 <code>/chat/completions</code>。
+            图片生成走阿里百炼 DashScope 时填 <code>https://dashscope.aliyuncs.com/api/v1</code>（自动识别协议）。<br>
+            <b>Key 会不会泄露？</b> Key 只保存在本机 <code>data/settings.json</code>，界面回显一律打码；
+            保存其它设置时不会覆盖已填的 Key。<br>
+            <b>提示 401</b> → Key 无效或复制时多了空格；<b>404</b> → Base URL 路径不对；
+            <b>429</b> → 额度或频率受限；<b>域名解析失败</b> → 当前网络访问不到该域名，检查代理。
+          </div>
+        </div>
+      </section>
+
+      <!-- 12 设置与体检 -->
+      <section class="page" id="page-settings">
+        <div class="step-bar step-bar-soft">
+          <div class="step-num">⚙</div>
+          <div class="step-text">
+            <div class="step-title">系统：设置与体检</div>
+            <div class="step-comment">ffmpeg / ffprobe / 字幕字体路径自动探测，音乐/解压视频素材目录配置。一键体检运行环境，实时显示是否可用。</div>
+          </div>
+        </div>
+        <h2>设置与体检</h2>
+        <div class="desc">所有外部依赖都在这里显式列出并可修改，页面上会实时显示是否可用 —— 这就是旧应用缺失的那层保障。</div>
+        <div class="card">
+          <h3>运行环境自检</h3>
+          <div id="healthArea">体检中…</div>
+        </div>
+        <div class="card">
+          <h3>工具路径</h3>
+          <div class="row">
+            <label class="fld grow"><span>ffmpeg 可执行文件</span><input type="text" id="setFfmpeg" /></label>
+            <button id="btnPickFfmpeg" style="align-self:flex-end">浏览…</button>
+          </div>
+          <div class="row">
+            <label class="fld grow"><span>ffprobe 可执行文件</span><input type="text" id="setFfprobe" /></label>
+            <button id="btnPickFfprobe" style="align-self:flex-end">浏览…</button>
+          </div>
+          <div class="row">
+            <label class="fld grow"><span>字幕字体文件</span><input type="text" id="setFont" /></label>
+          </div>
+          <div class="row"><button id="btnAutoDetect">自动重新探测</button></div>
+        </div>
+        <div class="card">
+          <h3>素材目录</h3>
+          <div class="row">
+            <label class="fld grow"><span>背景音乐目录（每行一个）</span>
+              <textarea id="setBgmDirs" rows="4"></textarea></label>
+          </div>
+          <div class="row">
+            <label class="fld grow"><span>解压视频目录（每行一个）</span>
+              <textarea id="setFootageDirs" rows="3"></textarea></label>
+          </div>
+        </div>
+        <div class="card">
+          <h3>AI 能力</h3>
+          <div class="hint" style="margin-bottom:10px">
+            大模型、语音合成、图片生成等需要 API Key 的能力，已统一收拢到「能力接入」页面，
+            每个能力都有独立的保存与连通性测试入口。
+          </div>
+          <button id="btnGoApis">前往能力接入 →</button>
+          <div class="row" style="margin-top:14px"><button class="primary" id="btnSaveSettings">保存本页设置</button></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+<div class="toast-wrap" id="toastRoot"></div>
+<input type="file" id="hiddenFile" style="display:none" accept=".txt,.text" />
+<script src="/app.js?v=20261203i"></script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>AI 漫剧全流程 · 演示封面</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; overflow: hidden; }
+  body {
+    background-color: #0e1120;
+    background-image:
+      linear-gradient(rgba(120,140,200,.075) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(120,140,200,.075) 1px, transparent 1px),
+      radial-gradient(ellipse at 50% 42%, #1b2140 0%, #0e1120 68%);
+    background-size: 46px 46px, 46px 46px, 100% 100%;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    color: #eef1ff;
+  }
+  .topnote {
+    position: absolute; right: 92px; top: 74px; text-align: right;
+    font-size: 17px; letter-spacing: 2px; color: #9aa6cf;
+  }
+  .topnote b { color: #cfd8ff; font-weight: 600; }
+  .stage {
+    position: absolute; left: 0; top: 168px; width: 1920px;
+    display: flex; justify-content: center; align-items: flex-start; gap: 44px;
+  }
+  .card {
+    background: #fbfbfe; color: #1a1c26; border-radius: 5px;
+    box-shadow: 0 26px 70px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.3);
+    overflow: hidden;
+  }
+  .doc { width: 424px; height: 566px; padding: 26px 28px; }
+  .doc h2 { font-size: 23px; line-height: 1.35; margin: 0 0 6px; letter-spacing: .5px; }
+  .doc .sub { font-size: 12px; color: #7b8193; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid #e4e6ee; }
+  .doc h3 { font-size: 13px; margin: 15px 0 7px; color: #2c3350; }
+  .doc p { font-size: 12.5px; line-height: 1.72; margin: 0 0 7px; color: #363b4d; }
+  .term {
+    background: #f2f4f9; border: 1px solid #e2e6f0; border-radius: 3px;
+    font-family: Consolas, "Courier New", monospace; font-size: 11px;
+    line-height: 1.62; color: #2b3350; padding: 9px 11px; margin: 6px 0 10px;
+    white-space: pre-wrap; word-break: break-all;
+  }
+  .term .g { color: #2b8a56; }
+  .term .b { color: #2f5fb5; }
+  .term .c { color: #8a8fa3; }
+  .tag { display: inline-block; background: #eef1fb; color: #3b4a86; border-radius: 3px; padding: 2px 7px; font-size: 11px; margin: 2px 3px 2px 0; }
+  .hl {
+    background: #fff4cf; border-left: 4px solid #f0b52e; border-radius: 2px;
+    padding: 10px 12px; margin: 10px 0; font-size: 12.5px; line-height: 1.7; color: #4a3b12;
+  }
+  .hl b { color: #8a5b00; }
+  .muted { color: #8a90a2; font-size: 11.5px; line-height: 1.65; }
+  .flow { width: 470px; height: 566px; padding: 22px 24px; }
+  .flow h2 { font-size: 21px; margin: 0 0 4px; }
+  .flow .sub { font-size: 12px; color: #7b8193; margin-bottom: 10px; }
+  .flow svg { width: 100%; height: 466px; }
+  .foot {
+    position: absolute; left: 0; top: 790px; width: 1920px; text-align: center;
+  }
+  .foot .big { font-size: 34px; letter-spacing: 8px; color: #f3f5ff; text-shadow: 0 2px 18px rgba(0,0,0,.6); }
+  .foot .small { margin-top: 14px; font-size: 16px; letter-spacing: 3px; color: #9aa6cf; }
+  .pill {
+    display: inline-block; margin-top: 22px; border: 1px solid rgba(190,200,240,.35);
+    border-radius: 999px; padding: 11px 30px; font-size: 16px; color: #dfe5ff;
+    background: rgba(255,255,255,.05); letter-spacing: 2px;
+  }
+  .pill span { color: #8f9bca; margin-right: 10px; }
+</style>
+</head>
+<body>
+  <div class="topnote"><b>从一句创意到可直接发布的成片</b><br>零第三方依赖 · 全程本地运行 · 自带 Node 与 ffmpeg</div>
+
+  <div class="stage">
+    <!-- ① 部署与使用记录 -->
+    <div class="card doc">
+      <h2>一键启动 · 部署与<br>使用全流程记录</h2>
+      <div class="sub">AI 漫剧全流程工作台 · 本地运行版</div>
+
+      <h3>1. 拿代码</h3>
+      <div class="term"><span class="c">$</span> git clone https://github.com/&lt;you&gt;/ai-manhua-studio.git
+<span class="g">Cloning into 'ai-manhua-studio'...</span>
+<span class="c">$</span> cd ai-manhua-studio</div>
+
+      <h3>2. 启动（二选一）</h3>
+      <div class="term"><span class="c"># Windows 用户</span>
+双击 启动漫剧工具.bat
+<span class="c"># 或任意系统</span>
+node server.js
+<span class="b">→ http://127.0.0.1:8848</span></div>
+
+      <h3>3. 十一个页面 = 一条流水线</h3>
+      <p>贴正文 → 切镜 → 导演分镜 → 角色场景 → 提示词 → 配图 → 配音 → 音乐音效 → 成片结构 → 发布导出 → 能力接入。</p>
+      <p class="muted">缺图自动占位，流程不中断；关键帧审核闸门与断点续跑保证长时间任务可恢复。</p>
+      <div style="margin-top:12px">
+        <span class="tag">零 npm install</span><span class="tag">离线可用</span><span class="tag">14 SKILL / 5 链</span><span class="tag">Edge 免费配音</span>
+      </div>
+      <p class="muted" style="margin-top:14px">打包分享版：双击「打包分享版.bat」生成约 85MB 的 ZIP，接收方解压即用。</p>
+    </div>
+
+    <!-- ② 理念文档 -->
+    <div class="card doc">
+      <h2>为什么「爆款导演 +<br>成本闸门」是生存技能</h2>
+      <div class="sub">但只说「能出片」根本站不住</div>
+
+      <h3>核心困境：产能 ≠ 爆款概率，单价 ≠ 会员价</h3>
+      <p>· 画风靠一句话前缀，镜头之间会漂移，成片像「AI 拼贴」而非一部电影。</p>
+      <p>· 剧情靠检测不靠设计，爆不爆看原著抽奖。</p>
+      <p>· 真视频 0.5 元/秒，一集 90 秒就是 45 元；而会员制 200 元/月能出 100+ 条。</p>
+
+      <div class="hl"><b>解决方案：把经验变成系统默认值</b><br>
+        前 3 秒视觉奇观 · 每 15 秒一个爆点 · 抽象情绪改写成生理反应 · 一招拆三镜 · 多机位合成一个总提示词。</div>
+      <div class="hl" style="background:#eaf6ef;border-left-color:#39a463;color:#1d4a30"><b>成本侧：先报价，再花钱</b><br>
+        生成前报出「镜数 × 秒数 × 单价」，确认后才调用接口；月度预算 200 元硬封顶；静态镜走免费运镜。</div>
+
+      <p class="muted">落地模块：director.js 双预设 · cinematic.js 光影/生理词库 · qc.js 爆点质检 · lib/cost.js 账本 · render.js 免费运镜。</p>
+      <p class="muted" style="margin-top:10px">实测：21 镜 / 84 秒，自检全绿（爆点断档 0、首镜奇观命中、抽象词 0）。</p>
+    </div>
+
+    <!-- ③ 架构流程图 -->
+    <div class="card flow">
+      <h2>系统流水线 · 架构图</h2>
+      <div class="sub">14 SKILL / 5 条预设链 · 零第三方依赖</div>
+      <svg viewBox="0 0 420 466" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei, sans-serif">
+        <defs>
+          <marker id="ar" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 z" fill="#8b93c9"/>
+          </marker>
+          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#eef0ff"/><stop offset="1" stop-color="#dfe5ff"/>
+          </linearGradient>
+        </defs>
+        <g stroke="#9aa4d8" stroke-width="1.4" fill="none" marker-end="url(#ar)">
+          <path d="M210,44 L210,58"/><path d="M210,86 L210,100"/><path d="M210,128 L210,142"/>
+          <path d="M210,170 L210,184"/><path d="M210,212 L210,226"/><path d="M210,254 L210,268"/>
+          <path d="M210,296 L210,310"/><path d="M210,338 L210,352"/><path d="M210,380 L210,394"/>
+        </g>
+        <g font-size="12.5" text-anchor="middle">
+          <rect x="96" y="16" width="228" height="28" rx="6" fill="url(#g1)" stroke="#8b93c9"/><text x="210" y="35" fill="#25305f">创意 / 小说正文</text>
+          <rect x="96" y="58" width="228" height="28" rx="6" fill="url(#g1)" stroke="#8b93c9"/><text x="210" y="77" fill="#25305f">剧本切分 · 角色场景识别</text>
+          <rect x="96" y="100" width="228" height="28" rx="6" fill="#e7dbff" stroke="#8b6fd0"/><text x="210" y="119" fill="#4a2c86">AI 导演分镜（标准 / 爆款）</text>
+          <rect x="96" y="142" width="228" height="28" rx="6" fill="url(#g1)" stroke="#8b93c9"/><text x="210" y="161" fill="#25305f">提示词引擎 · 多机位合并</text>
+          <rect x="96" y="184" width="228" height="28" rx="6" fill="url(#g1)" stroke="#8b93c9"/><text x="210" y="203" fill="#25305f">分镜配图（4 机位）</text>
+          <rect x="96" y="226" width="228" height="28" rx="6" fill="url(#g1)" stroke="#8b93c9"/><text x="210" y="245" fill="#25305f">TTS 配音 · 音乐音效</text>
+          <rect x="96" y="268" width="228" height="28" rx="6" fill="#fff0cf" stroke="#d5a534"/><text x="210" y="287" fill="#7a5600">爆款质检 + 投放前质检</text>
+          <rect x="96" y="310" width="228" height="28" rx="6" fill="#ffe4e4" stroke="#d06a6a"/><text x="210" y="329" fill="#8a2b2b">视频：报价 → 确认 → 200 元/月</text>
+          <rect x="96" y="352" width="228" height="28" rx="6" fill="#dff2e6" stroke="#4ea46f"/><text x="210" y="371" fill="#1e6437">ffmpeg 渲染（免费运镜 / 真视频）</text>
+          <rect x="96" y="394" width="228" height="28" rx="6" fill="url(#g1)" stroke="#8b93c9"/><text x="210" y="413" fill="#25305f">发布导出 · MP4 / 物料 ZIP</text>
+        </g>
+        <g font-size="10.5" fill="#6b7299">
+          <text x="26" y="119">director.js</text><text x="26" y="161">cinematic.js</text>
+          <text x="26" y="287">qc.js</text><text x="26" y="329">cost.js</text><text x="26" y="371">render.js</text>
+        </g>
+        <g stroke="#b9c0e8" stroke-width="1" stroke-dasharray="3 3" fill="none">
+          <path d="M324,114 L352,114"/><path d="M324,156 L352,156"/><path d="M324,282 L352,282"/><path d="M324,324 L352,324"/><path d="M324,366 L352,366"/>
+        </g>
+        <g font-size="9.5" fill="#7a82ad">
+          <text x="356" y="117">hit 链</text><text x="356" y="159">9 运镜</text><text x="356" y="285">评分</text><text x="356" y="327">闸门</text><text x="356" y="369">0 元</text>
+        </g>
+        <text x="210" y="447" font-size="10.5" fill="#8a90a8" text-anchor="middle">离线规则引擎永久可用 · 联网只做增强</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="big">录一段演示视频</div>
+    <div class="small">AI 漫剧全流程 · 工作台使用演示</div>
+    <div class="pill"><span>▶</span>全屏观看</div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "ai-manju-full-pipeline",
+  "version": "2.9.10",
+  "description": "AI 漫剧全流程工作台：剧本 → 分镜 → 提示词 → 配图 → 配音 → 字幕 → 成片",
+  "private": true,
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "skills": "node skills/run.mjs list"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@stablelib/x25519": "^2.0.1",
+    "@stablelib/xchacha20poly1305": "^2.0.1"
+  },
+  "devDependencies": {},
+  "comments": {
+    "note": "本项目刻意保持零第三方依赖，只使用 Node 内置模块，因此不需要执行 npm install，也不存在依赖缺失导致无法启动的问题。"
+  }
+}

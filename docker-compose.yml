@@ -1,0 +1,30 @@
+services:
+  manju:
+    build: .
+    image: ai-manju:latest
+    container_name: ai-manju
+    ports:
+      - "8848:8848"
+    env_file:
+      - ./.env
+    environment:
+      - TZ=Asia/Shanghai
+    volumes:
+      # 项目数据（含 settings.json / 项目 JSON / 任务队列 / 日志）
+      - ./data:/app/data
+      # 生成的图片、配音、成片
+      - ./workspace:/app/workspace
+      # 素材库（BGM / 参考片），按需挂载
+      # - ./素材:/app/素材:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8848/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

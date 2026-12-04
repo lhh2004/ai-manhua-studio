@@ -1,0 +1,394 @@
+{
+  "version": "1.0.0",
+  "baseUrl": "http://127.0.0.1:8848",
+  "contract": {
+    "input": {
+      "projectId": "string",
+      "params": "object"
+    },
+    "output": {
+      "ok": "boolean",
+      "skill": "string",
+      "elapsedMs": "number",
+      "data": "object",
+      "error": "string?"
+    },
+    "rules": [
+      "每个 skill 只做一件事，输入只能是 projectId + params，不读全局状态",
+      "失败必须返回 ok=false 与 error，不得抛出未捕获异常",
+      "同一 skill 重复调用必须幂等（已有产物默认跳过，force=true 才覆盖）",
+      "每个 skill 必须声明 deps，deps 未满足时 runner 拒绝执行"
+    ]
+  },
+  "skills": [
+    {
+      "id": "script.split",
+      "title": "切分剧本",
+      "intent": "把小说正文切成镜头级文本，输出 shots[]",
+      "trigger": "正文有变化，或 shots 为空",
+      "deps": [],
+      "endpoint": {
+        "method": "POST",
+        "path": "/api/projects/{{projectId}}/script"
+      },
+      "params": {
+        "text": "string",
+        "mode": "chars",
+        "target": 66
+      },
+      "outputs": [
+        "project.shots"
+      ],
+      "metric": "切成镜头数",
+      "cost": "0",
+      "units": 1
+    },
+    {
+      "id": "cast.extract",
+      "title": "识别角色/场景/道具",
+      "intent": "从 shots 抽取实体，建立 characters/scenes/props 名单",
+      "trigger": "shots 非空且 characters 为空",
+      "deps": [
+        "script.split"
+      ],
+      "endpoint": {
+        "method": "POST",
+        "path": "/api/projects/{{projectId}}/extract-cast"
+      },
+      "params": {},
+      "outputs": [
+        "project.characters",
+        "project.scenes",
+        "project.props"
+      ],
+      "metric": "识别实体数",
+      "cost": "LLM 调用 1 次",
+      "units": 2
+    },
+    {
+      "id": "asset.sheet",
+      "title": "设定图（角色/场景/道具）",
+      "intent": "为单个实体出一张标准设定图，锁住外观一致性",
+      "trigger": "实体缺 refImage",
+      "deps": [
+        "cast.extract"
+      ],
+      "endpoint": {
+        "method": "POST",
+        "path": "/api/projects/{{projectId}}/generate-asset"
+      },
+      "params": {
+        "kind": "character|scene|prop",
+        "id": "实体 id"
+      },
+      "outputs": [
+        "entity.refImage"
+      ],
+      "metric": "成功出图张数",
+      "cost": "图片接口 1 次/张",
+      "units": 1
+    },
+    {
+      "id": "prompt.compile",
+      "title": "编译画面提示词",
+      "intent": "把镜头文本编译成结构化画面提示词（图片用）与视频提示词（7 段式）",
+      "trigger": "shots 缺 prompt / videoPrompt",
+      "deps": [
+        "script.split"
+      ],
+      "endpoint": {
+        "method": "POST",
+        "path": "/api/projects/{{projectId}}/prompts-cinematic"
+      },
+      "params": {},
+      "outputs": [
+        "shot.prompt",
+        "shot.videoPrompt"
+      ],
+      "metric": "编译镜头数",
+      "cost": "0（纯规则）",
+      "units": 1
+    },
+    {
+      "id": "director.storyboard",
+      "title": "AI 导演分镜",
+      "intent": "按导演兼提示词工程师规范，把小说拆解成 3–5 秒镜头，输出含首帧/视频/音效/质检的纯 JSON（含画质外挂词与动作拆解）",
+      "trigger": "人工触发，或正文有变化且需要电影质感分镜",
+      "deps": [
+        "script.split"
+      ],
+      "endpoint": {
+        "method": "POST",
+        "path": "/api/projects/{{projectId}}/director-generate"
+      },
+      "params": {
+        "text": "string? 小说正文，缺省用项目正文",
+        "ai": "boolean? 是否用大模型改写，默认 true",
+        "mode": "string? std|hit，hit 为爆款总导演模式（15 秒爆点/生理微表情/一招三镜）"
+      },
+      "outputs": [
+        "data.project_info",
+        "data.storyboards"
+      ],
+      "metric": "生成镜头数",
+      "cost": "LLM 调用 1 次（可离线规则编译）",
+      "units": 2
+    },
+    {
+      "id": "director.hit",
+      "title": "爆款总导演（红果榜一法则）",
+      "intent": "以红果/抖音榜一为标杆重塑分镜：前 3 秒视觉奇观、每 15 秒一个爆点、抽象情绪改写为生理反应、一招拆三镜、音效可视化，附爆款自检（爆点密度/奇观/抽象词）",
+      "trigger": "需要提升留存与爽感，或成片数据不达标时重跑",
+      "deps": [
+        "script.split"
+      ],
+      "endpoint": {
+        "method": "POST",
+        "path": "/api/projects/{{projectId}}/director-generate"
+      },
+      "params": {
+        "text": "string? 小说正文",
+        "ai": "boolean? 是否用大模型改写",
+        "mode": "string 固定 hit"
+      },
+      "outputs": [
+        "data.project_info",
+        "data.storyboards",
+        "audit.firstSpectacle",
+        "audit.boomGaps",
+        "audit.abstractCount"
+      ],
+      "metric": "爆款自检通过率",
+      "cost": "LLM 调用 1 次（可离线规则编译）",
+      "units": 3
+    },
+    {
+      "id": "strategy.hook",
+      "title": "开场钩子改写",
+      "intent": "按选定的钩子结构改写首镜，提升前 3 秒留存",
+      "trigger": "人工触发，通常在成片前对首镜执行一次",
+      "deps": [
+        "script.split"
+      ],
+      "endpoint": {
+        "method": "POST",
+        "path": "/api/projects/{{projectId}}/strategy-hook"
+      },
+      "params": {
+        "style": "可选，钩子类型"
+      },
+      "outputs": [
+        "shot.text",
+        "shot.prompt"
+      ],
+      "metric": "改写镜头数",
+      "cost": "LLM 调用 1 次",
+      "units": 1
+    },
+    {
+      "id": "image.shots",
+      "title": "分镜配图",
+      "intent": "按提示词逐镜出图，已有图默认跳过",
+      "trigger": "shot 缺 image；或指定 shots + force",
+      "deps": [
+        "prompt.compile",
+        "asset.sheet"
+      ],
+      "endpoint": {
+        "method": "POST",
+        "path": "/api/projects/{{projectId}}/generate-images"
+      },
+      "params": {
+        "shots": "number[]?",
+        "force": "boolean?",
+        "count": "number? 每镜张数，默认 4"
+      },
+      "outputs": [
+        "shot.images"
+      ],
+      "metric": "新增张数 / 覆盖镜数",
+      "cost": "图片接口 N 次（每镜 4 张）",
+      "units": 12
+    },
+    {
+      "id": "image.promote",
+      "title": "预演图晋级 2K",
+      "intent": "把低清草稿图升级为正式图",
+      "trigger": "shot 有 draftImage 且需要正式图",
+      "deps": [
+        "image.shots"
+      ],
+      "endpoint": {
+        "method": "POST",
+        "path": "/api/projects/{{projectId}}/promote-images"
+      },
+      "params": {
+        "shots": "number[]?"
+      },
+      "outputs": [
+        "shot.image"
+      ],
+      "metric": "晋级张数",
+      "cost": "图片接口 N 次",
+      "units": 2
+    },
+    {
+      "id": "tts",
+      "title": "配音",
+      "intent": "按镜头台词合成语音，得到时长用于对齐",
+      "trigger": "shot 缺 audio",
+      "deps": [
+        "script.split"
+      ],
+      "endpoint": {
+        "method": "POST",
+        "path": "/api/projects/{{projectId}}/tts"
+      },
+      "params": {
+        "shots": "number[]?"
+      },
+      "outputs": [
+        "shot.audio",
+        "shot.duration"
+      ],
+      "metric": "合成条数",
+      "cost": "TTS 接口 N 次",
+      "units": 2
+    },
+    {
+      "id": "video.shots",
+      "title": "生成视频片段",
+      "intent": "图生视频，逐镜产出动态片段；无凭据时上游自动跳过",
+      "trigger": "shot 有 image 且缺 video",
+      "deps": [
+        "image.shots"
+      ],
+      "endpoint": {
+        "method": "POST",
+        "path": "/api/projects/{{projectId}}/generate-videos"
+      },
+      "params": {
+        "shots": "number[]?",
+        "force": "boolean?"
+      },
+      "outputs": [
+        "shot.video"
+      ],
+      "metric": "成片镜头数 / 失败镜头数",
+      "cost": "视频接口 N 次（按秒计费）",
+      "units": 5
+    },
+    {
+      "id": "render",
+      "title": "渲染合成",
+      "intent": "把图、视频、配音、字幕、配乐合成为整集 MP4",
+      "trigger": "素材齐备且需要交付物",
+      "deps": [
+        "image.shots",
+        "tts"
+      ],
+      "endpoint": {
+        "method": "POST",
+        "path": "/api/render"
+      },
+      "params": {
+        "projectId": "自动带入",
+        "wait": "boolean?"
+      },
+      "outputs": [
+        "job.output"
+      ],
+      "metric": "产出时长（秒）",
+      "cost": "本地算力",
+      "units": 5
+    },
+    {
+      "id": "bundle",
+      "title": "导出物料包",
+      "intent": "打包成片、封面、字幕、素材清单，供发布使用",
+      "trigger": "需要交付给客户或发布",
+      "deps": [
+        "render"
+      ],
+      "endpoint": {
+        "method": "POST",
+        "path": "/api/projects/{{projectId}}/bundle"
+      },
+      "params": {},
+      "outputs": [
+        "bundle.path"
+      ],
+      "metric": "交付包数",
+      "cost": "0",
+      "units": 1
+    },
+    {
+      "id": "export",
+      "title": "导出字幕与工程",
+      "intent": "导出 SRT/ASS 字幕与剪辑工程数据",
+      "trigger": "需要二次剪辑",
+      "deps": [
+        "tts"
+      ],
+      "endpoint": {
+        "method": "GET",
+        "path": "/api/projects/{{projectId}}/export"
+      },
+      "params": {},
+      "outputs": [
+        "export.files"
+      ],
+      "metric": "导出文件数",
+      "cost": "0",
+      "units": 1
+    }
+  ],
+  "chains": {
+    "mvp": [
+      "script.split",
+      "cast.extract",
+      "prompt.compile",
+      "image.shots",
+      "render"
+    ],
+    "director": [
+      "script.split",
+      "director.storyboard",
+      "cast.extract",
+      "prompt.compile",
+      "image.shots",
+      "tts",
+      "render"
+    ],
+    "hit": [
+      "script.split",
+      "director.hit",
+      "cast.extract",
+      "prompt.compile",
+      "image.shots",
+      "tts",
+      "video.shots",
+      "render"
+    ],
+    "full": [
+      "script.split",
+      "cast.extract",
+      "asset.sheet",
+      "prompt.compile",
+      "image.shots",
+      "tts",
+      "video.shots",
+      "render",
+      "bundle"
+    ],
+    "hook-first": [
+      "script.split",
+      "strategy.hook",
+      "cast.extract",
+      "prompt.compile",
+      "image.shots",
+      "tts",
+      "render"
+    ]
+  }
+}
