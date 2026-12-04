@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>AI 漫剧全流程</title>
-<link rel="stylesheet" href="/styles.css?v=20261203i" />
+<link rel="stylesheet" href="/styles.css?v=20261204a" />
 </head>
 <body>
 
@@ -532,21 +532,28 @@
           <div id="imgGenResult"></div>
         </div>
         <div class="card">
-          <h3>AI 一键生成视频 <span class="tag">需先在「能力接入」配置视频生成</span></h3>
+          <h3>AI 一键生成视频 <span class="tag ok">成本分级路由已强制生效</span></h3>
           <div class="row">
             <span class="hint grow" id="vidApiState">检查配置中…</span>
           </div>
-          <div id="vidMotionSummary" class="alert info" style="margin:0 0 10px">正在评估各镜动作强度…</div>
+          <div id="vidMotionSummary" class="alert info" style="margin:0 0 10px">正在评估各镜成本分级…</div>
+          <div id="renderPlanBoard" class="render-board" style="margin:0 0 10px"></div>
           <div class="row">
             <label class="fld"><span>起始镜号</span><input type="number" id="genVidStart" value="1" min="1" style="width:110px" /></label>
             <label class="fld"><span>生成镜数</span><input type="number" id="genVidCount" value="1" min="1" style="width:110px" /></label>
-            <button class="primary" id="btnGenVideos">生成视频片段</button>
-            <label class="switch" style="align-self:flex-end;padding-bottom:8px"><input type="checkbox" id="vidSmartMode" checked /> 智能分流（跳过静态镜，省费用）</label>
+            <button class="primary" id="btnGenVideos">生成视频片段（仅高燃镜付费）</button>
             <label class="switch" style="align-self:flex-end;padding-bottom:8px"><input type="checkbox" id="vidSkipDone" checked /> 跳过已有视频</label>
             <button class="sm" id="btnMotionRefresh">重新评估</button>
           </div>
-          <div class="hint">智能分流开启时：只有「动作镜」调用真视频，「静态/字幕镜」自动跳过，改用图片运镜（免费）。关掉则强制全部生成。</div>
+          <div class="hint">铁律：只有 <b>high_dynamic</b> 高燃镜会请求 Seedance；<b>static_2D</b> 的 video_prompt 为空、<b>micro_video</b> 走免费运镜，均 0 元。high_dynamic 不超过全片 15%、单镜成片 ≤3 秒，提示词为低动态防崩坏写法，爆发感由剪辑白闪 + 音效制造。</div>
+          <div class="row" style="margin-top:10px">
+            <button id="btnFreeMotion">一键免费运镜补齐（0 元）</button>
+            <label class="switch" style="align-self:center"><input type="checkbox" id="freeMotionAutoImage" /> 缺图镜自动用 Agnes 免费生图</label>
+            <label class="switch" style="align-self:center"><input type="checkbox" id="freeMotionForce" /> 覆盖已有免费片段</label>
+          </div>
+          <div class="hint">static_2D / micro_video 镜：Agnes 首帧 + FFmpeg zoompan 镜头推拉，本地生成，不请求任何付费视频接口。</div>
           <div id="genVidResult"></div>
+          <div id="freeMotionResult"></div>
         </div>
         <div class="card">
           <h3>批量挂接</h3>
@@ -929,6 +936,6 @@
 <div id="modalRoot"></div>
 <div class="toast-wrap" id="toastRoot"></div>
 <input type="file" id="hiddenFile" style="display:none" accept=".txt,.text" />
-<script src="/app.js?v=20261203i"></script>
+<script src="/app.js?v=20261204a"></script>
 </body>
 </html>

@@ -1030,6 +1030,7 @@ function wireGlobalButtons() {
   $('#btnPreviewImages').onclick = previewImages;
   $('#btnPromoteImages').onclick = promoteImages;
   $('#btnGenVideos').onclick = genVideos;
+  if ($('#btnFreeMotion')) $('#btnFreeMotion').onclick = runFreeMotion;
   if ($('#btnMotionRefresh')) $('#btnMotionRefresh').onclick = () => { if (state.current) loadMotionAssess(state.current); else toast('请先选择项目', 'err'); };
   $('#btnPickVidDir').onclick = () => openBrowse('选择视频片段目录', {
     pickDir: true, start: $('#vidDir').value,
@@ -1809,7 +1810,33 @@ function renderImagePage() {
   loadMotionAssess(state.current);
 }
 
-/* 动作强度评估：给每镜打标签 + 汇总预估费用 */
+/* 成本分级路由：三级 render_mode 统计看板 + 配额 / 降级 / 省钱估算 */
+const MODE_LABEL = { static_2D: '静态2D', micro_video: '微动态', high_dynamic: '高燃付费' };
+const MODE_HINT = {
+  static_2D: 'video_prompt 为空 · FFmpeg 镜头推拉 · 0 元',
+  micro_video: 'Agnes 首帧 + FFmpeg 微运镜 · 0 元',
+  high_dynamic: 'Seedance 低动态防崩坏 · 成片 ≤3 秒 · 剪辑白闪',
+};
+
+function paintRenderPlan(plan) {
+  const box = $('#renderPlanBoard');
+  if (!box || !plan) return;
+  const c = plan.counts || {};
+  const highCnt = (plan.highIndices || []).length;
+  const freeCnt = Math.max(0, plan.total - highCnt);
+  const saved = Math.round(freeCnt * 4 * 0.5 * 10) / 10;   // 每镜按 4 秒 × 0.5 元/秒估算
+  const rate = Math.round(freeCnt / Math.max(1, plan.total) * 100);
+  box.innerHTML = `<div class="render-plan">
+    <div class="render-plan-head"><b>成本分级路由</b><span class="hint">全片 ${plan.total} 镜 · high_dynamic 配额 ${plan.quota}（${Math.round((plan.ratio || 0) * 100)}%）· 单镜成片 ≤${plan.capSeconds} 秒</span></div>
+    <div class="render-chips">
+      <span class="render-chip st">static_2D <b>${c.static_2D || 0}</b> 镜 · 0 元</span>
+      <span class="render-chip mi">micro_video <b>${c.micro_video || 0}</b> 镜 · 0 元</span>
+      <span class="render-chip hi">high_dynamic <b>${c.high_dynamic || 0}</b> 镜 · 付费</span>
+    </div>
+    <div class="hint">高燃镜：第 ${highCnt ? plan.highIndices.join('、') : '无'} 镜${plan.downgradedIndices?.length ? `；超 15% 配额被降级为免费微动态：第 ${plan.downgradedIndices.join('、')} 镜` : ''}。<b>${rate}%</b> 的镜头不消耗视频算力，对比「全片每镜都生成 4 秒视频」的原方案约省 <b>${saved} 元</b>。</div>
+  </div>`;
+}
+
 async function loadMotionAssess(p) {
   if (!p || !p.id) return;
   const box = $('#vidMotionSummary');
@@ -1821,21 +1848,52 @@ async function loadMotionAssess(p) {
       const cell = tr.querySelector('td.num');
       if (!info || !cell || cell.querySelector('.motion-tag')) return;
       const tag = document.createElement('span');
-      tag.className = 'badge motion-tag' + (info.recommend === 'video' ? ' ok' : '');
-      tag.textContent = info.recommend === 'video' ? '动作' : '静态';
-      tag.title = `${info.label}（${info.score} 分）${info.reasons.length ? ' · ' + info.reasons.join(' · ') : ''}`;
+      const mode = info.render_mode || 'static_2D';
+      tag.className = 'badge motion-tag ' + (mode === 'high_dynamic' ? 'ok' : (mode === 'micro_video' ? 'warn' : ''));
+      tag.textContent = MODE_LABEL[mode] || mode;
+      tag.title = `${MODE_HINT[mode] || ''}（${info.renderScore || 0} 分）${info.downgraded ? ' · 超配额降级' : ''}${info.renderReasons?.length ? ' · ' + info.renderReasons.join(' · ') : ''}`;
       cell.appendChild(document.createElement('br'));
       cell.appendChild(tag);
     });
+    paintRenderPlan(m.renderPlan);
     if (box) {
       const s = m.summary || {};
       box.className = 'alert ' + (s.needVideo ? 'info' : 'ok');
-      box.innerHTML = `智能分流评估：<b>${s.needVideo || 0}</b> 镜需要真视频（约 <b>${s.videoSeconds || 0}</b> 秒 ≈ <b>${s.estimatedCost || 0} 元</b>），`
-        + `<b>${s.saveShots || 0}</b> 镜建议用图片运镜（免费 · 全片 ${s.totalSeconds || 0} 秒）。`
-        + `<br><span class="hint">「动作」标签的镜头值得生成真视频；「静态」标签的镜头生成了也几乎不动，建议直接走运镜渲染。</span>`;
+      box.innerHTML = `成本分级路由：<b>${s.needVideo || 0}</b> 镜 high_dynamic 需要付费视频（API 实付约 <b>${s.videoSeconds || 0}</b> 秒 ≈ <b>${s.estimatedCost || 0} 元</b>），`
+        + `<b>${s.saveShots || 0}</b> 镜走免费通道（static_2D 空提示词 / micro_video 运镜，0 元）。全片成片 ${s.totalSeconds || 0} 秒。`
+        + `<br><span class="hint">只有 high_dynamic 才给 Seedance 发请求；付费前仍会先报价并等你确认。其余镜头用 Agnes 首帧 + FFmpeg 缩放动画成片。</span>`;
     }
   } catch (e) {
-    if (box) { box.className = 'alert warn'; box.textContent = '动作评估失败：' + e.message; }
+    if (box) { box.className = 'alert warn'; box.textContent = '成本分级评估失败：' + e.message; }
+  }
+}
+
+/* 免费通道：Agnes 首帧 + FFmpeg zoompan 缩放动画，0 元，不请求任何付费视频接口 */
+async function runFreeMotion() {
+  const p = needProject(); if (!p) return;
+  const btn = $('#btnFreeMotion');
+  const box = $('#freeMotionResult');
+  const autoImage = !!$('#freeMotionAutoImage')?.checked;
+  const force = !!$('#freeMotionForce')?.checked;
+  btn.disabled = true;
+  btn.textContent = '本地生成中…';
+  box.innerHTML = '<div class="alert info">正在用 FFmpeg 为 static_2D / micro_video 镜生成缩放动画（0 元，不请求任何付费视频接口）…</div>';
+  try {
+    const r = await post('/api/projects/' + p.id + '/free-motion', { autoImage, force });
+    state.current = r.project;
+    const failed = (r.results || []).filter((x) => !x.ok && !x.skipped);
+    box.innerHTML = `<div class="alert ${failed.length ? 'warn' : 'ok'}">${esc(r.summary)}`
+      + (failed.length ? '<br>失败：' + failed.map((f) => `第${f.index}镜 ${esc(f.error || f.reason || '')}`).join('<br>') : '')
+      + '</div>';
+    renderImagePage();
+    if (state.current) loadMotionAssess(state.current);
+    toast(r.summary, failed.length ? '' : 'ok');
+  } catch (e) {
+    box.innerHTML = `<div class="alert err">${esc(e.message)}</div>`;
+    toast(e.message, 'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '一键免费运镜补齐（0 元）';
   }
 }
 
@@ -1912,13 +1970,12 @@ async function genVideos() {
   const btn = $('#btnGenVideos');
   btn.disabled = true;
   btn.textContent = '生成中…';
-  const smart = $('#vidSmartMode') ? $('#vidSmartMode').checked : true;
-  $('#genVidResult').innerHTML = `<div class="alert info">正在生成第 ${targets.join('、')} 镜的视频${smart ? '（智能分流：静态镜会自动跳过）' : ''}，单镜通常 1–3 分钟，请勿关闭页面。</div>`;
+  $('#genVidResult').innerHTML = `<div class="alert info">正在按成本分级路由处理第 ${targets.join('、')} 镜：仅 high_dynamic 高燃镜会请求 Seedance（需先确认报价），其余镜头走免费通道，单镜通常 1–3 分钟，请勿关闭页面。</div>`;
   try {
     let r = await post('/api/projects/' + p.id + '/generate-videos', {
       shots: targets,
       force: !$('#vidSkipDone')?.checked,
-      mode: smart ? 'auto' : 'all',
+      mode: 'auto',
     });
     /* 成本闸门：先报价，用户确认后才真正生成 */
     if (r.needConfirm) {
@@ -1932,7 +1989,7 @@ async function genVideos() {
       r = await post('/api/projects/' + p.id + '/generate-videos', {
         shots: targets,
         force: !$('#vidSkipDone')?.checked,
-        mode: smart ? 'auto' : 'all',
+        mode: 'auto',
         confirm: true,
       });
     }
@@ -1947,10 +2004,14 @@ async function genVideos() {
     } else {
       html = `<div class="alert ok">${esc(r.summary)}，已挂接到对应镜头</div>`;
     }
+    if (r.renderPlan) paintRenderPlan(r.renderPlan);
     if (skippedMotion.length) {
-      html += `<div class="alert info" style="margin-top:8px">智能跳过 <b>${skippedMotion.length}</b> 个静态镜头（未产生费用）：<br>`
+      html += `<div class="alert info" style="margin-top:8px">成本分级路由跳过 <b>${skippedMotion.length}</b> 镜（0 元，未请求付费视频接口）：<br>`
         + skippedMotion.map((x) => `第${x.index}镜 — ${esc(x.label)}${x.reasons?.length ? ' · ' + esc(x.reasons.join('、')) : ''}`).join('<br>')
-        + `<br><span class="hint">如需强制生成，取消勾选「智能分流」再点一次。</span></div>`;
+        + `<br><span class="hint">这些镜的 video_prompt 为空或走微运镜，请用页面上方的「一键免费运镜补齐」本地成片。</span></div>`;
+    }
+    if (r.freePlan && r.freePlan.total) {
+      html += `<div class="alert ok" style="margin-top:8px">免费通道：已有首帧 <b>${r.freePlan.ready.length}</b> 镜可一键运镜补齐，缺图 <b>${r.freePlan.needImages.length}</b> 镜待 Agnes 生图（第 ${r.freePlan.needImages.join('、') || '无'} 镜）。本地 FFmpeg 生成，0 元。</div>`;
     }
     $('#genVidResult').innerHTML = html;
     renderImagePage();
@@ -1981,9 +2042,12 @@ async function genVideoOne(index) {
     }
     state.current = r.project;
     const bad = r.results.find((x) => !x.ok);
-    $('#genVidResult').innerHTML = bad
-      ? `<div class="alert warn">第${bad.index}镜生成失败：${esc(bad.error)}</div>`
-      : `<div class="alert ok">第${shot.index}镜视频已生成，点左侧缩略图可播放</div>`;
+    const mode = (state.current.shots.find((s) => s.index === shot.index) || {}).render_mode || 'static_2D / micro_video';
+    let msg;
+    if (bad) msg = `<div class="alert warn">第${bad.index}镜生成失败：${esc(bad.error)}</div>`;
+    else if (!r.results.length) msg = `<div class="alert info">第${shot.index}镜为 <b>${esc(mode)}</b> 免费通道，未请求 Seedance（0 元）。${(r.freePlan?.ready || []).length ? '点上方「一键免费运镜补齐」用 FFmpeg 生成缩放动画。' : '请先为它生成首帧配图，再一键免费运镜补齐。'}</div>`;
+    else msg = `<div class="alert ok">第${shot.index}镜 high_dynamic 视频已生成（成片 ≤3 秒，低动态防崩坏），点左侧缩略图可播放</div>`;
+    $('#genVidResult').innerHTML = msg;
     renderImagePage();
   } catch (e) {
     $('#genVidResult').innerHTML = `<div class="alert err">${esc(e.message)}</div>`;
@@ -3005,9 +3069,12 @@ const CAP_SCHEMA = [
       只支持文生视频，免费池长期队列满。<br>
       <b>首帧驱动：</b>除 agnes 外都会把该镜配图作为首帧上传（本地图转 Base64），人物与场景保持一致。<br>
       <b>成本控制（重要）：</b>每次生成前会先报价——镜数 × 秒数 × 单价，经你确认后才会调用接口；
-      月度预算默认 200 元（对标哩布哩布 AI 会员价），超预算直接拦截。
-      省钱三板斧：① 静态/文戏镜用智能分流走免费运镜；② 一键全流程不自动生成付费视频；
-      ③ 静帧 + 运镜渲染成片全程 0 元。<br>
+      月度预算默认 200 元（对标哩布哩布 AI 会员价），超预算直接拦截。<br>
+      <b>成本分级路由（强制）：</b>每镜打 <code>render_mode</code> 标签：<code>static_2D</code>（video_prompt 为空，
+      Agnes 首帧 + FFmpeg 镜头推拉，0 元）、<code>micro_video</code>（免费微运镜，0 元）、
+      <code>high_dynamic</code>（仅此类才给 Seedance 发请求，且 ≤全片 15%、单镜成片 ≤3 秒、低动态防崩坏 + 剪辑白闪）。
+      省钱三板斧：① 只有高燃高潮镜才生成付费视频；② 一键全流程不自动生成付费视频；
+      ③ 其余镜静帧 + FFmpeg 缩放动画成片全程 0 元。<br>
       <b>排错：</b>400 <code>t2va(纯文本)场景必须显式指定 ratio</code> → 画幅别填 adaptive；
       401 → Key 无效；403 → 余额/额度不足。`,
   },

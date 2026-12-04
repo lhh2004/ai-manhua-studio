@@ -157,6 +157,7 @@
     <div class="stat"><b>21</b><span>示例镜数</span></div>
     <div class="stat"><b>84s</b><span>示例片长</span></div>
     <div class="stat"><b>¥200</b><span>月度成本封顶</span></div>
+    <div class="stat"><b>86%</b><span>一集视频降本</span></div>
   </div>
 </div>
 
@@ -192,9 +193,9 @@
       <p>mergeShotVisual 合并 4 机位共识，pickSceneConsensus 补回环境，只注入本镜实际出场角色。</p>
       <div class="r">→ 视频按所有文字剧情生成，而非画面碎片堆砌</div></div>
     <div class="c"><div class="ico" style="background:#fff4e0;color:#c07b16">💰</div>
-      <h3>成本闸门</h3><div class="q">问题：0.5 元/秒，一集烧几十元</div>
-      <p>单价表 + 月度账本 + 生成前报价确认 + 200 元/月硬封顶；静态镜走免费 ffmpeg 运镜。</p>
-      <div class="r">→ 与会员制同量级封顶，每笔花费可查</div></div>
+      <h3>成本分级路由</h3><div class="q">问题：0.5 元/秒，一集烧几十元</div>
+      <p>每镜打 <code>render_mode</code>：只有 <code>high_dynamic</code>（≤15%、成片 ≤3 秒）调用 Seedance；其余 Agnes 首帧 + FFmpeg 缩放动画。叠加先报价确认与 200 元/月硬封顶。</p>
+      <div class="r">→ 21 镜从约 42 元降到约 6 元，降本 86%</div></div>
     <div class="c"><div class="ico" style="background:#e9edfb;color:#2c3c86">🧩</div>
       <h3>长流程不怕中断</h3><div class="q">问题：跑一半失败就得重来</div>
       <p>幂等续跑、缺图自动占位、关键帧审核闸门、任务队列与失败日志。</p>
@@ -217,7 +218,7 @@
         <tr><td><b>创作</b></td><td>idea.js · strategy.js · director.js（标准 / 爆款双预设）</td></tr>
         <tr><td><b>画面</b></td><td>cinematic.js · cast.js · storyboard.js · imageprompts.js</td></tr>
         <tr><td><b>质量</b></td><td>qc.js 爆点质检 · hitAudit 自检 · 投放前质检</td></tr>
-        <tr><td><b>成本</b></td><td>cost.js 单价表 / 月度账本 / 预算拦截</td></tr>
+        <tr><td><b>成本</b></td><td>cinematic.js 三级 render_mode 分级 · cost.js 报价 / 账本 / 预算拦截</td></tr>
         <tr><td><b>成片</b></td><td>render.js · sfx.js · ambience.js · publish.js</td></tr>
         <tr><td><b>底座</b></td><td>server.js · store.js（字段白名单）· skills/ 契约</td></tr>
       </table>
@@ -228,13 +229,15 @@
 
 <section id="cost"><div class="wrap">
   <h2>成本纪律</h2>
-  <p class="sub">不靠换更便宜的接口，靠先报价、封顶与免费分流</p>
+  <p class="sub">不靠换更便宜的接口，靠成本分级路由、先报价、封顶与免费分流</p>
   <div class="two">
     <div class="panel">
       <table>
         <tr><th>对比</th><th>裸用真视频</th><th>本系统</th></tr>
         <tr><td>单价</td><td class="warn">0.5 元/秒</td><td>0.5 元/秒（可配置）</td></tr>
-        <tr><td>一集 84 秒</td><td class="warn">约 42 元</td><td>先报价，你确认才生成</td></tr>
+        <tr><td>一集 82 秒</td><td class="warn">约 42 元</td><td class="ok">约 6 元（仅 3 镜付费）</td></tr>
+        <tr><td>render_mode 分级</td><td class="warn">无，全片按秒付费</td><td class="ok">static_2D / micro_video / high_dynamic</td></tr>
+        <tr><td>高燃镜上限</td><td class="warn">不限制</td><td class="ok">≤15% 且单镜成片 ≤3 秒</td></tr>
         <tr><td>月度上限</td><td class="warn">无</td><td class="ok">200 元硬封顶</td></tr>
         <tr><td>静态 / 文戏镜</td><td class="warn">照样按秒付费</td><td class="ok">ffmpeg 运镜 0 元</td></tr>
         <tr><td>一键全流程</td><td class="warn">可能自动扣费</td><td class="ok">不自动生成付费视频</td></tr>
@@ -244,9 +247,10 @@
     </div>
     <div class="panel">
       <ol class="steps">
+        <li><b>成本分级路由</b>：只有 <code>high_dynamic</code> 高燃镜才给 Seedance 发请求，且 ≤15%、单镜成片 ≤3 秒；其余镜 Agnes 首帧 + FFmpeg 缩放动画，0 元。</li>
         <li><b>先报价再花钱</b>：任何视频生成先返回「镜数 × 秒数 × 单价 = 预计花费」，确认后才调用接口。</li>
+        <li><b>首帧极致法</b>：低动态防崩坏提示词 + 剪辑白闪 / 音效制造爆发感，不靠大模型抽大动作。</li>
         <li><b>月度预算封顶</b>：默认 200 元/月，超出直接拦截；花费记在 <code>data/cost.json</code>（不入库）。</li>
-        <li><b>免费替代</b>：静态 / 文戏镜走 ffmpeg 运镜成片，0 元。</li>
       </ol>
       <p class="sub" style="margin:16px 0 0">单价与预算在「能力接入 → 视频生成」配置，本月花费显示在「分镜配图」页。</p>
     </div>
@@ -272,6 +276,7 @@
     <div class="c"><h3>② 方法论与优化路线</h3><p>为什么「爆款导演 + 成本闸门」是生存技能：十维度诊断与 P0 落地。</p><code>行业级系统优化方案.md</code></div>
     <div class="c"><h3>③ 系统流水线架构图</h3><p>从创意到发布的十段流水线，标注引擎模块与成本闸门。</p><code>docs/architecture.svg</code></div>
   </div>
+  <p class="sub" style="margin:14px 0 0">延伸阅读：<a href="https://github.com/lhh2004/ai-manhua-studio/blob/master/极速降本工作流.md" target="_blank" rel="noopener">极速降本工作流.md</a> —— 三级 <code>render_mode</code>、15% 配额、3 秒上限、首帧极致法与低动态防崩坏提示词的完整落地说明。</p>
 </div></section>
 
 <section id="start"><div class="wrap">

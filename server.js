@@ -516,8 +516,73 @@ function castOf(project, shot) {
   });
 }
 
+/* 极速降本铁律：给全片镜头打 render_mode 标签，并钳制 high_dynamic 单镜时长 ≤3 秒 */
+function tagRenderModes(p) {
+  const plan = cinematic.planRenderModes(p.shots || []);
+  for (const s of p.shots || []) {
+    const m = plan.modes.get(s.index);
+    if (!m) continue;
+    s.render_mode = m.mode;
+    if (m.mode === cinematic.RENDER_MODE.HIGH) {
+      if (Number(s.duration) > plan.capSeconds) s.duration = plan.capSeconds;
+      /* 剪辑层制造爆发感：白闪 + 音效，代替大模型抽大动作，避免崩坏与抽卡烧钱 */
+      if (!s.fx) s.fx = 'flash';
+    }
+  }
+  return plan;
+}
+
+/* 极速降本：单镜 FFmpeg Ken Burns 免费运镜片段（不请求任何付费视频接口） */
+async function buildFreeMotionClip(shot, p, ws) {
+  const ffmpeg = tools.ffmpegBin();
+  const width = Number(p.style?.width) || 720;
+  const height = Number(p.style?.height) || 1280;
+  const fps = Number(p.style?.fps) || 24;
+  const duration = Math.max(1, Number(shot.duration) || 3);
+  const image = shot.image && fs.existsSync(shot.image) ? shot.image : '';
+  if (!image) return null;
+  const out = path.join(ws.videos, `shot_${String(shot.index).padStart(3, '0')}_free_${Date.now().toString(36)}.mp4`);
+  const motion = shot.motion || (shot.render_mode === cinematic.RENDER_MODE.MICRO ? 'zoomIn' : 'panRight');
+  const args = tools.buildClipArgs({
+    image,
+    audio: shot.audio && fs.existsSync(shot.audio) ? shot.audio : null,
+    sfx: shot.sfx && fs.existsSync(shot.sfx) ? shot.sfx : null,
+    duration, width, height, fps, motion, out, fontFile: '', overlayText: '',
+    fadeIn: true, fadeOut: true,
+  });
+  const r = await tools.run(ffmpeg, args, { timeout: 120000 });
+  if (r.code !== 0) throw new Error(`FFmpeg 运镜失败：${(r.stderr || '').trim().slice(0, 200)}`);
+  return out;
+}
+
+/* 极速降本：把 Seedance 返回的 4 秒素材裁到分镜时长（high_dynamic ≤3 秒），成本仍按 API 实付记 */
+async function trimVideoToShot(file, shot, p) {
+  const target = Math.max(1, Math.min(Number(shot.duration) || 3, 3));
+  const probe = await tools.probeDuration(file);
+  if (!(probe > target + 0.15)) return { file, trimmed: false, seconds: probe || target };
+  const out = path.join(path.dirname(file), path.basename(file, path.extname(file)) + `_trim${target}s.mp4`);
+  const r = await tools.run(tools.ffmpegBin(), [
+    '-y', '-hide_banner', '-loglevel', 'error', '-i', file,
+    '-t', String(target), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20',
+    '-c:a', 'aac', '-b:a', '128k', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out,
+  ], { timeout: 120000 });
+  if (r.code !== 0) return { file, trimmed: false, seconds: probe, note: '裁剪失败，保留原 4 秒素材（成片仍按分镜时长截取）' };
+  try { await fsp.unlink(file); } catch { /* 原素材保留也无妨 */ }
+  return { file: out, trimmed: true, seconds: target };
+}
+
+function renderPlanSummary(plan) {
+  return {
+    total: plan.total, quota: plan.quota, ratio: plan.ratio,
+    capSeconds: plan.capSeconds, counts: plan.counts,
+    highIndices: plan.highIndices, downgradedIndices: plan.downgradedIndices,
+    modes: [...plan.modes.values()],
+  };
+}
+
 /* 按当前分镜重算所有镜的视频提示词（剧情 + 画面总述 + 动作链 + 单一运镜） */
 function rebuildVideoPrompts(p) {
+  const renderPlan = tagRenderModes(p);
   let ok = 0;
   const failed = [];
   for (const shot of p.shots || []) {
@@ -533,12 +598,13 @@ function rebuildVideoPrompts(p) {
       shot.videoPrompt = v.zhPrompt;
       shot.videoNegative = v.zhNegative;
       shot.videoCamera = v.cameraEn;
+      shot.videoModeNote = v.note || '';
       ok++;
     } catch (e) {
       failed.push({ index: shot.index, error: e.message });
     }
   }
-  return { ok, failed };
+  return { ok, failed, renderPlan: renderPlanSummary(renderPlan) };
 }
 
 function computeScriptHash(raw) {
@@ -1631,7 +1697,11 @@ async function handleApi(method, pathname, req, res, body, contentType) {
           path: shot.image, errors: errors.slice(0, 2),
           prompts: planned.map((v) => v.label),
         });
-        await saveProject(p);
+        /* 局部写盘：只落该镜字段，避免长任务整份快照覆盖其他并发任务的修改 */
+        await store.updateShot(id, shot.index, {
+          images: shot.images, imagePrompts: shot.imagePrompts, image: shot.image,
+          placeholder: !!shot.placeholder, attempts: shot.attempts, adopted: shot.adopted,
+        });
       }
       const okShots = results.filter((r) => r.ok).length;
       return sendJson(res, {
@@ -1875,26 +1945,42 @@ async function handleApi(method, pathname, req, res, body, contentType) {
       const picked = payload.shots?.length
         ? p.shots.filter((s) => payload.shots.includes(s.index))
         : p.shots;
+      /* ===== 极速降本铁律：全片统一分级，只有 high_dynamic 才允许调用 Seedance ===== */
+      const plan = tagRenderModes(p);
+      await saveProject(p);            // 持久化 render_mode 与钳制后的 ≤3 秒时长
       const motion = new Map(picked.map((s) => [s.index, cinematic.assessMotion(s)]));
       let targets = picked.filter((s) => force || !(s.video && fs.existsSync(s.video)));
-      const skippedByMotion = [];
-      if (mode === 'auto') {
-        targets = targets.filter((s) => {
-          const m = motion.get(s.index);
-          if (m.recommend === 'zoompan') {
-            skippedByMotion.push({ index: s.index, score: m.score, label: m.label, reasons: m.reasons });
-            return false;
-          }
-          return true;
+      const skippedByRenderMode = [];
+      targets = targets.filter((s) => {
+        const m = plan.modes.get(s.index);
+        if (!m || m.mode === cinematic.RENDER_MODE.HIGH) return true;
+        skippedByRenderMode.push({
+          index: s.index, score: m.score, mode: m.mode,
+          hasImage: !!(s.image && fs.existsSync(s.image)),
+          hasVideo: !!(s.video && fs.existsSync(s.video)),
+          label: m.mode === cinematic.RENDER_MODE.STATIC
+            ? 'static_2D · video_prompt 为空，Agnes 首帧 + FFmpeg 镜头推拉（0 元）'
+            : 'micro_video · 免费生图 + FFmpeg 微运镜（0 元）',
+          reasons: m.reasons,
         });
-      }
+        return false;
+      });
+      const skippedByMotion = skippedByRenderMode;   // 前端沿用该字段名展示
       const skipped = picked.length - targets.length;
+      const renderPlan = renderPlanSummary(plan);
+      const freePlan = {
+        total: skippedByRenderMode.length,
+        ready: skippedByRenderMode.filter((x) => x.hasImage).map((x) => x.index),
+        needImages: skippedByRenderMode.filter((x) => !x.hasImage).map((x) => x.index),
+        endpoint: `/api/projects/${id}/free-motion`,
+        note: 'Agnes 首帧 + FFmpeg zoompan 镜头推拉，0 元；缺图镜可勾选「自动补图」',
+      };
       if (!targets.length) {
         return sendJson(res, {
           ok: true, project: p, results: [], skipped, skippedByMotion,
-          mode,
+          mode, renderPlan, freePlan, cost: 0,
           summary: skippedByMotion.length
-            ? `智能分流：${skippedByMotion.length} 个静态镜头建议用图片运镜（免费），未花视频费用`
+            ? `成本分级路由：${skippedByMotion.length} 镜走免费通道（static_2D 空提示词 / micro_video 运镜），只有 high_dynamic 才调用付费接口；本次 0 元。${freePlan.ready.length} 镜已有首帧可一键免费运镜补齐${freePlan.needImages.length ? `，${freePlan.needImages.length} 镜待 Agnes 补图` : ''}`
             : '全部镜头都已有视频（勾选重新生成可覆盖）',
         });
       }
@@ -1907,8 +1993,8 @@ async function handleApi(method, pathname, req, res, body, contentType) {
       if (!payload.confirm) {
         return sendJson(res, {
           ok: true, needConfirm: true,
-          estimate: est, ledger: costStatus, skipped, skippedByMotion, mode,
-          message: `本次拟生成 ${est.shots} 镜 ≈ ${est.seconds} 秒，单价 ${est.unitPrice} 元/秒，预计花费 ${est.cost} 元；本月视频已花 ${costStatus.spent} 元 / 月度预算 ${costStatus.budget} 元（对标${costStatus.benchmark.label} ${costStatus.benchmark.monthlyFee} 元/月）。确认后才会调用视频接口产生费用。`,
+          estimate: est, ledger: costStatus, skipped, skippedByMotion, mode, renderPlan, freePlan,
+          message: `成本分级路由：全片 ${renderPlan.total} 镜 → static_2D ${renderPlan.counts.static_2D} 镜（0 元，video_prompt 为空）/ micro_video ${renderPlan.counts.micro_video} 镜（免费生图 + FFmpeg 运镜）/ high_dynamic ${renderPlan.counts.high_dynamic} 镜（配额 ${renderPlan.quota}，占 ${Math.round(renderPlan.ratio * 100)}%，单镜成片 ≤${renderPlan.capSeconds} 秒，低动态防崩坏 + 剪辑白闪）。本次选中范围内仅高燃镜 ${est.shots} 个，Seedance 平台最小出 4 秒/镜（落盘后裁到 ≤3 秒），按 API 实付 ${est.seconds} 秒 × ${est.unitPrice} 元/秒 = ${est.cost} 元；本月视频已花 ${costStatus.spent} 元 / 月度预算 ${costStatus.budget} 元。本次另有 ${freePlan.total} 镜走免费通道（已有首帧 ${freePlan.ready.length} 镜可一键运镜补齐，缺图 ${freePlan.needImages.length} 镜待 Agnes 生图）。确认后才会调用 Seedance 产生费用，取消则 0 元。`,
         });
       }
       if (est.cost + costStatus.spent > costStatus.budget + 0.001) {
@@ -1950,7 +2036,9 @@ async function handleApi(method, pathname, req, res, body, contentType) {
         shot.videoPrompt = videoPromptMain;
         shot.videoNegative = videoNegative;
         shot.videoCamera = vPrompt.cameraEn;
+        shot.videoModeNote = vPrompt.note || '';
         const { useCfg, tier } = cfgForShot(shot);
+        /* Seedance 平台最小 4 秒；分镜时长已钳到 ≤3 秒，成片按分镜时长裁剪，成本按 API 实付 4 秒记 */
         const sec = Math.max(4, Math.min(15, Math.round(Number(shot.duration) || useCfg.seconds || 5)));
         const shotCost = () => +(sec * cost.unitPriceOf(useCfg)).toFixed(3);
         const gen = (c, extra = {}) => ai.generateVideoChain(c, prompt, {
@@ -1969,10 +2057,28 @@ async function handleApi(method, pathname, req, res, body, contentType) {
           const buf = await gen(useCfg, tier === 'standard' && premiumReady() ? { queueRetries: 1 } : {});
           const dest = path.join(ws.videos, `shot_${String(shot.index).padStart(3, '0')}_ai_${Date.now().toString(36)}.mp4`);
           await fsp.writeFile(dest, buf);
-          shot.video = dest;
+          /* 铁律 3：high_dynamic 单镜 ≤3 秒。Seedance 平台最小出 4 秒，落盘后裁到分镜时长；
+             成本仍按 API 实付秒数（sec）记账，不因裁剪少记。 */
+          let finalFile = dest;
+          let trimmedTo = 0;
+          try {
+            const t = await trimVideoToShot(dest, shot, p);
+            finalFile = t.file;
+            trimmedTo = t.trimmed ? t.seconds : 0;
+          } catch (e) {
+            console.warn(`[裁剪] 第 ${shot.index} 镜裁剪失败，保留原素材：${e.message}`);
+          }
+          shot.video = finalFile;
           shot.videoTier = tier;
-          results.push({ index: shot.index, ok: true, path: dest, bytes: buf.length, tier, seconds: sec, cost: shotCost() });
-          await saveProject(p);
+          shot.videoFree = false;
+          shot.videoSource = 'seedance';
+          shot.videoTrimmedTo = trimmedTo;
+          results.push({ index: shot.index, ok: true, path: finalFile, bytes: buf.length, tier, seconds: sec, cost: shotCost(), trimmedTo, renderMode: cinematic.RENDER_MODE.HIGH });
+          await store.updateShot(id, shot.index, {
+            video: shot.video, videoTier: shot.videoTier, videoFree: false, videoSource: 'seedance',
+            videoTrimmedTo: trimmedTo, videoPrompt: shot.videoPrompt, videoNegative: shot.videoNegative,
+            videoCamera: shot.videoCamera, videoModeNote: shot.videoModeNote,
+          });
         } catch (e) {
           const queueFull = /队列已满|queue is full|video_queue_full|限流|429|503|请求太频繁|too many|额度|quota|超时|timeout|ECONNRESET|socket hang up/i.test(e.message);
           if (tier === 'standard' && queueFull && premiumReady()) {
@@ -1980,10 +2086,26 @@ async function handleApi(method, pathname, req, res, body, contentType) {
               const buf = await gen(premiumCfg());
               const dest = path.join(ws.videos, `shot_${String(shot.index).padStart(3, '0')}_fb_${Date.now().toString(36)}.mp4`);
               await fsp.writeFile(dest, buf);
-              shot.video = dest;
+              let fbFile = dest;
+              let fbTrimmed = 0;
+              try {
+                const t = await trimVideoToShot(dest, shot, p);
+                fbFile = t.file;
+                fbTrimmed = t.trimmed ? t.seconds : 0;
+              } catch (e) {
+                console.warn(`[裁剪] 第 ${shot.index} 镜（付费补位）裁剪失败：${e.message}`);
+              }
+              shot.video = fbFile;
               shot.videoTier = 'premium-fallback';
-              results.push({ index: shot.index, ok: true, path: dest, bytes: buf.length, tier: 'premium-fallback', seconds: sec, cost: shotCost(), note: '免费队列已满，付费补位' });
-              await saveProject(p);
+              shot.videoFree = false;
+              shot.videoSource = 'seedance';
+              shot.videoTrimmedTo = fbTrimmed;
+              results.push({ index: shot.index, ok: true, path: fbFile, bytes: buf.length, tier: 'premium-fallback', seconds: sec, cost: shotCost(), trimmedTo: fbTrimmed, renderMode: cinematic.RENDER_MODE.HIGH, note: '免费队列已满，付费补位' });
+              await store.updateShot(id, shot.index, {
+                video: shot.video, videoTier: 'premium-fallback', videoFree: false, videoSource: 'seedance',
+                videoTrimmedTo: fbTrimmed, videoPrompt: shot.videoPrompt, videoNegative: shot.videoNegative,
+                videoCamera: shot.videoCamera, videoModeNote: shot.videoModeNote,
+              });
             } catch (e2) {
               results.push({ index: shot.index, ok: false, error: `免费队列已满，付费补位也失败：${e2.message}`, tier });
             }
@@ -2010,29 +2132,126 @@ async function handleApi(method, pathname, req, res, body, contentType) {
         skipped,
         skippedByMotion,
         mode,
+        renderPlan, freePlan,
+        cost: spentCost,
         motion: [...motion.entries()].map(([index, m]) => ({ index, ...m })),
         ledger: cost.statusOf(cfg, ledgerAfter),
-        summary: `成功 ${okCount} / ${results.length} 段${skippedByMotion.length ? `，智能跳过 ${skippedByMotion.length} 个静态镜头（省费用）` : ''}${skipped - skippedByMotion.length > 0 ? `，跳过已有 ${skipped - skippedByMotion.length} 段` : ''}${spentCost > 0 ? `；本次花费 ${spentCost} 元，本月合计 ${ledgerAfter.spent} 元 / 预算 ${ledgerAfter.budget || costStatus.budget} 元` : ''}`,
+        summary: `成本分级路由：付费通道成功 ${okCount} / ${results.length} 段（仅 high_dynamic，单镜 ≤${renderPlan.capSeconds} 秒）${skippedByMotion.length ? `；${skippedByMotion.length} 镜走免费通道（Agnes 首帧 + FFmpeg 运镜，0 元）` : ''}${skipped - skippedByMotion.length > 0 ? `，跳过已有 ${skipped - skippedByMotion.length} 段` : ''}${spentCost > 0 ? `；本次花费 ${spentCost} 元，本月合计 ${ledgerAfter.spent} 元 / 预算 ${ledgerAfter.budget || costStatus.budget} 元` : ''}`,
+      });
+    }
+
+    /* ===== 极速降本：免费通道 —— Agnes 首帧 + FFmpeg 缩放动画，全程不请求 Seedance ===== */
+    if (sub === 'free-motion' && method === 'POST') {
+      const p = requireProject(id);
+      const payload = parseJsonBody(body);
+      const ws = store.projectWorkspace(id);
+      if (ensureShots(p)) await saveProject(p);
+      if (ensurePrompts(p)) await saveProject(p);
+      const plan = tagRenderModes(p);
+      await saveProject(p);
+      const wanted = payload.shots?.length
+        ? p.shots.filter((s) => payload.shots.includes(s.index))
+        : p.shots;
+      const force = payload.force === true;
+      const autoImage = payload.autoImage === true;
+      const results = [];
+      const needImages = [];
+      let freeClips = 0;
+
+      for (const shot of wanted) {
+        const m = plan.modes.get(shot.index);
+        if (m && m.mode === cinematic.RENDER_MODE.HIGH) {
+          results.push({ index: shot.index, ok: false, skipped: true, reason: 'high_dynamic 高燃镜归 Seedance 付费通道，免费运镜不覆盖' });
+          continue;
+        }
+        if (!force && shot.video && fs.existsSync(shot.video) && !shot.videoFree) {
+          results.push({ index: shot.index, ok: true, skipped: true, reason: '已挂接付费/人工视频，保留' });
+          continue;
+        }
+        if (!force && shot.videoFree && shot.video && fs.existsSync(shot.video)) {
+          results.push({ index: shot.index, ok: true, skipped: true, reason: '已有免费运镜片段' });
+          continue;
+        }
+        let hasImage = shot.image && fs.existsSync(shot.image);
+        if (!hasImage && autoImage) {
+          try {
+            await selfCall(`/api/projects/${id}/generate-images`, 'POST', { shots: [shot.index], count: 1 });
+            const fresh = requireProject(id);
+            const fshot = (fresh.shots || []).find((x) => x.index === shot.index);
+            if (fshot) { shot.image = fshot.image; shot.images = fshot.images; }
+            hasImage = shot.image && fs.existsSync(shot.image);
+          } catch (e) {
+            results.push({ index: shot.index, ok: false, error: 'Agnes 补图失败：' + e.message });
+            continue;
+          }
+        }
+        if (!hasImage) {
+          needImages.push(shot.index);
+          results.push({ index: shot.index, ok: false, needImage: true, reason: '缺首帧图；勾选「自动补图」可用 Agnes 免费生图后再运镜' });
+          continue;
+        }
+        try {
+          const out = await buildFreeMotionClip(shot, p, ws);
+          shot.video = out;
+          shot.videoFree = true;
+          shot.videoSource = 'ffmpeg_ken_burns';
+          shot.videoTier = 'free';
+          shot.videoModeNote = `${shot.render_mode || 'static_2D'}：Agnes 首帧 + FFmpeg 镜头推拉（zoompan），0 元，未请求付费接口`;
+          freeClips++;
+          results.push({ index: shot.index, ok: true, free: true, path: out, mode: shot.render_mode, motion: shot.motion || 'zoomIn' });
+          await store.updateShot(id, shot.index, {
+            video: shot.video, videoFree: true, videoSource: 'ffmpeg_ken_burns', videoTier: 'free',
+            videoModeNote: shot.videoModeNote,
+          });
+        } catch (e) {
+          results.push({ index: shot.index, ok: false, error: e.message });
+        }
+      }
+      return sendJson(res, {
+        ok: true, project: p, results, freeClips, needImages,
+        renderPlan: renderPlanSummary(plan), cost: 0,
+        summary: `成本分级路由：本地 FFmpeg 生成 ${freeClips} 段免费运镜片段（0 元，未请求任何付费视频接口）${needImages.length ? `；${needImages.length} 镜缺首帧（第 ${needImages.join('、')} 镜），可勾选「自动补图」用 Agnes 免费生图` : ''}。`,
       });
     }
 
     if (sub === 'motion-assess' && method === 'GET') {
       const p = requireProject(id);
-      const shots = (p.shots || []).map((s) => ({ index: s.index, hasVideo: !!(s.video && fs.existsSync(s.video)), ...cinematic.assessMotion(s) }));
-      const need = shots.filter((s) => s.recommend === 'video').length;
+      const plan = cinematic.planRenderModes(p.shots || []);
+      const renderPlan = renderPlanSummary(plan);
+      const shots = (p.shots || []).map((s) => {
+        const m = plan.modes.get(s.index) || {};
+        return {
+          index: s.index,
+          hasVideo: !!(s.video && fs.existsSync(s.video)),
+          hasImage: !!(s.image && fs.existsSync(s.image)),
+          videoFree: !!s.videoFree,
+          render_mode: m.mode || '',
+          renderScore: m.score || 0,
+          renderReasons: m.reasons || [],
+          downgraded: !!m.downgraded,
+          cappedDuration: m.cappedDuration || null,
+          ...cinematic.assessMotion(s),
+        };
+      });
       const totalSec = (p.shots || []).reduce((n, s) => n + (Number(s.duration) || 0), 0);
-      const videoSec = (p.shots || []).filter((s) => cinematic.assessMotion(s).recommend === 'video')
-        .reduce((n, s) => n + (Number(s.duration) || 0), 0);
+      const paidShots = renderPlan.counts.high_dynamic;
+      const paidSec = (p.shots || []).filter((s) => plan.modes.get(s.index)?.mode === cinematic.RENDER_MODE.HIGH)
+        .reduce((n, s) => n + Math.max(4, Math.round(Number(s.duration) || 4)), 0);  // API 最小 4 秒，成片裁到 ≤3 秒
       return sendJson(res, {
         ok: true,
         shots,
+        renderPlan,
         summary: {
           totalShots: shots.length,
-          needVideo: need,
-          saveShots: shots.length - need,
+          needVideo: paidShots,
+          saveShots: shots.length - paidShots,
           totalSeconds: Math.round(totalSec),
-          videoSeconds: Math.round(videoSec),
-          estimatedCost: Math.round(videoSec * 0.5 * 10) / 10,
+          videoSeconds: Math.round(paidSec),
+          estimatedCost: Math.round(paidSec * 0.5 * 10) / 10,
+          renderModes: renderPlan.counts,
+          quota: renderPlan.quota,
+          capSeconds: renderPlan.capSeconds,
+          downgradedIndices: renderPlan.downgradedIndices,
         },
       });
     }
@@ -2466,7 +2685,8 @@ async function handleApi(method, pathname, req, res, body, contentType) {
   if (clean === '/api/render' && method === 'POST') {
     const payload = parseJsonBody(body);
     const p = requireProject(payload.projectId);
-    const job = await renderer.startRender(p, SETTINGS);
+    /* payload.shots 可选：传镜号数组时只渲染指定镜头（片段试片），缺省渲染全片 */
+    const job = await renderer.startRender(p, SETTINGS, { shots: Array.isArray(payload.shots) ? payload.shots : undefined });
     return sendJson(res, { ok: true, job: renderer.getJob(job.id) });
   }
   if (clean === '/api/jobs' && method === 'GET') return sendJson(res, { ok: true, jobs: renderer.listJobs() });

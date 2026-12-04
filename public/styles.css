@@ -786,4 +786,17 @@ details.cap-help code {
 .qc-fixes ul { margin: 0; padding-left: 18px; }
 .qc-fixes li { margin-bottom: 2px; }
 
-@media (max-width: 900px) { .dir-boards { grid-template-columns: 1fr; } .dir-mode { grid-template-columns: 1fr; } }
+/* 成本分级路由看板 */
+.render-board:empty { display: none; }
+.render-plan { padding: 11px 13px; border-radius: var(--radius-sm); background: #f7f9fe; border: 1px solid var(--border); }
+.render-plan-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 9px; font-size: 13px; color: var(--brand); }
+.render-plan-head .hint { font-size: 11.5px; color: #6b7280; }
+.render-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.render-chip { font-size: 11.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: #fff; color: #4b5563; }
+.render-chip b { font-size: 13px; }
+.render-chip.st { color: #0f7b52; border-color: #b9e7d3; background: #eefaf4; }
+.render-chip.mi { color: #b26a00; border-color: #f3ddb9; background: #fff8ed; }
+.render-chip.hi { color: #b42318; border-color: #f5c9c3; background: #fef3f2; }
+.render-plan > .hint { font-size: 11.5px; line-height: 1.6; }
+
+@media (max-width: 900px) { .dir-boards { grid-template-columns: 1fr; } .dir-mode { grid-template-columns: 1fr; } .render-chips { gap: 6px; } }
