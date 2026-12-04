@@ -75,3 +75,7 @@ demo/cover-clip.mp4
 demo/end-clip.mp4
 demo/AI漫剧全流程-使用演示.mp4
 demo/final.txt
+
+# 本地检查用拼图，不纳入版本库
+docs/assets/contact.png
+docs/assets/check-*.png

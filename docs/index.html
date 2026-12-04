@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 漫剧全流程 · 作品集</title>
+<style>
+  :root {
+    --ink:#182140; --muted:#69738f; --line:#e2e7f2; --bg:#f6f8fd;
+    --brand:#2c3c86; --accent:#f0a93b; --purple:#6f5bd0; --green:#2f9c68;
+    --card:#fff; --shadow:0 8px 28px rgba(28,45,95,.08);
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif; line-height:1.7; }
+  a { color:var(--brand); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  .wrap { max-width:1160px; margin:0 auto; padding:0 26px; }
+  .nav { position:sticky; top:0; z-index:20; background:rgba(255,255,255,.94);
+         backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+  .nav .wrap { display:flex; align-items:center; gap:26px; height:60px; }
+  .nav .logo { font-weight:800; font-size:16px; letter-spacing:1px; }
+  .nav .links { display:flex; gap:20px; margin-left:auto; font-size:13px; }
+  .nav .links a { color:var(--muted); }
+  .nav .badge { font-size:11px; border:1px solid var(--line); border-radius:999px;
+                padding:3px 10px; color:var(--muted); }
+
+  .hero { background-color:#111730;
+    background-image:linear-gradient(rgba(130,155,225,.08) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(130,155,225,.08) 1px,transparent 1px),
+                     radial-gradient(ellipse at 72% 40%,#1e2950 0%,#111730 68%);
+    background-size:44px 44px,44px 44px,100% 100%; color:#eef2ff; padding:70px 0 76px; }
+  .hero .grid { display:grid; grid-template-columns:1.02fr .98fr; gap:48px; align-items:center; }
+  .hero .tag { display:inline-block; border:1px solid rgba(255,209,102,.5); color:#ffd166;
+               border-radius:999px; padding:5px 14px; font-size:12px; letter-spacing:2px; }
+  .hero h1 { font-size:48px; line-height:1.25; margin:20px 0 14px; letter-spacing:2px; }
+  .hero h1 span { color:#ffd166; }
+  .hero p { color:#b9c4e8; font-size:16px; margin:0 0 26px; }
+  .btns { display:flex; gap:12px; flex-wrap:wrap; }
+  .btn { display:inline-block; padding:11px 22px; border-radius:8px; font-size:14px; font-weight:600; }
+  .btn-p { background:#ffd166; color:#20263c; }
+  .btn-s { border:1px solid rgba(190,205,245,.4); color:#dfe6ff; }
+  .hero img { width:100%; border-radius:10px; box-shadow:0 24px 60px rgba(0,0,0,.5);
+              border:1px solid rgba(255,255,255,.12); }
+  .hero .cap { margin-top:10px; font-size:12px; color:#93a0c8; text-align:center; }
+
+  .stats { display:grid; grid-template-columns:repeat(6,1fr); gap:1px; background:var(--line);
+           border:1px solid var(--line); border-radius:12px; overflow:hidden; margin-top:-26px;
+           position:relative; box-shadow:var(--shadow); }
+  .stat { background:#fff; padding:18px 10px; text-align:center; }
+  .stat b { display:block; font-size:23px; color:var(--brand); }
+  .stat span { font-size:12px; color:var(--muted); }
+
+  section { padding:58px 0 8px; }
+  h2 { font-size:27px; margin:0 0 8px; letter-spacing:1px; }
+  h2::before { content:''; display:inline-block; width:6px; height:22px; background:var(--accent);
+               border-radius:3px; margin-right:10px; vertical-align:-3px; }
+  .sub { color:var(--muted); font-size:14px; margin:0 0 24px; }
+
+  .demo-box { background:#fff; border:1px solid var(--line); border-radius:14px;
+              padding:18px; box-shadow:var(--shadow); }
+  .demo-box video { width:100%; border-radius:8px; background:#0d1120; display:block; }
+  .demo-box .row { display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+                   padding-top:14px; font-size:13px; color:var(--muted); }
+
+  .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .c { background:var(--card); border:1px solid var(--line); border-radius:12px;
+       padding:20px; box-shadow:var(--shadow); }
+  .c .ico { width:34px; height:34px; border-radius:9px; display:flex; align-items:center;
+            justify-content:center; font-size:17px; margin-bottom:12px; }
+  .c h3 { font-size:16px; margin:0 0 8px; }
+  .c .q { font-size:12.5px; color:#9a5b2a; background:#fff4e6; border-radius:6px;
+          padding:6px 9px; margin-bottom:9px; }
+  .c p { font-size:13px; color:#4b5572; margin:0; }
+  .c .r { margin-top:10px; font-size:12px; color:var(--green); font-weight:600; }
+
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:12px;
+           padding:20px; box-shadow:var(--shadow); }
+  .panel img { width:100%; display:block; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th,td { border-bottom:1px solid var(--line); padding:10px 8px; text-align:left; }
+  th { color:var(--muted); font-weight:600; font-size:12px; }
+  td b { color:var(--brand); }
+  .ok { color:var(--green); font-weight:600; }
+  .warn { color:#c2603c; font-weight:600; }
+  ol.steps { counter-reset:s; list-style:none; padding:0; margin:0; }
+  ol.steps li { counter-increment:s; position:relative; padding:10px 0 10px 42px;
+                font-size:13.5px; border-bottom:1px dashed var(--line); }
+  ol.steps li::before { content:counter(s); position:absolute; left:0; top:9px;
+    width:26px; height:26px; border-radius:50%; background:#e9edfb; color:var(--brand);
+    display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; }
+  pre { background:#111730; color:#dfe6ff; border-radius:10px; padding:16px 18px;
+        font-family:Consolas,monospace; font-size:13px; overflow:auto; }
+
+  .shots { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .shot { background:#fff; border:1px solid var(--line); border-radius:10px;
+          overflow:hidden; box-shadow:var(--shadow); }
+  .shot img { width:100%; display:block; border-bottom:1px solid var(--line); }
+  .shot .t { padding:10px 14px; font-size:13px; font-weight:600; }
+  .shot .d { padding:0 14px 12px; font-size:12px; color:var(--muted); }
+
+  .trio { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .trio .c { border-top:4px solid var(--accent); }
+  .trio .c:nth-child(2) { border-top-color:var(--purple); }
+  .trio .c:nth-child(3) { border-top-color:var(--green); }
+  .trio code { font-family:Consolas,monospace; font-size:12px; color:var(--brand);
+               display:block; margin-top:8px; word-break:break-all; }
+  .doclist { columns:2; font-size:13.5px; }
+  .doclist a { display:block; padding:5px 0; }
+  footer { margin-top:60px; background:#111730; color:#9aa7cf; padding:28px 0; font-size:13px; }
+  footer .wrap { display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+  @media (max-width:900px) {
+    .hero .grid,.two,.cards,.trio,.shots { grid-template-columns:1fr; }
+    .stats { grid-template-columns:repeat(3,1fr); }
+    .hero h1 { font-size:34px; }
+    .nav .links { display:none; }
+    .doclist { columns:1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="nav"><div class="wrap">
+  <div class="logo">AI 漫剧全流程</div>
+  <div class="links">
+    <a href="#demo">演示</a><a href="#features">亮点</a><a href="#architecture">架构</a>
+    <a href="#cost">成本</a><a href="#screens">界面</a><a href="#trio">三件套</a><a href="#start">开始</a>
+  </div>
+  <span class="badge">本地运行 · 零依赖</span>
+</div></div>
+
+<div class="hero"><div class="wrap grid">
+  <div>
+    <span class="tag">AI MANJU STUDIO · 作品集</span>
+    <h1>从一句创意<br>到<span>可发布的成片</span></h1>
+    <p>一台电脑上跑完的本地一站式工作台：剧本切分、爆款导演分镜、多机位出图、配音、质检、渲染、发布。<br>
+       零第三方依赖，无构建步骤，断网照常跑。</p>
+    <div class="btns">
+      <a class="btn btn-p" href="#demo">▶ 观看 53 秒演示</a>
+      <a class="btn btn-s" href="#architecture">查看系统架构</a>
+      <a class="btn btn-s" href="#start">快速开始</a>
+    </div>
+  </div>
+  <div>
+    <img src="assets/cover.png" alt="三件套并排封面">
+    <div class="cap">三份资料并排铺开：使用文档 / 方法论 / 架构图</div>
+  </div>
+</div></div>
+
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><b>0</b><span>第三方依赖</span></div>
+    <div class="stat"><b>14</b><span>SKILL 能力</span></div>
+    <div class="stat"><b>5</b><span>预设链</span></div>
+    <div class="stat"><b>21</b><span>示例镜数</span></div>
+    <div class="stat"><b>84s</b><span>示例片长</span></div>
+    <div class="stat"><b>¥200</b><span>月度成本封顶</span></div>
+  </div>
+</div>
+
+<section id="demo"><div class="wrap">
+  <h2>使用演示</h2>
+  <p class="sub">53 秒 · 1920×1080 · 中文旁白 · 真实工作台逐帧录制，不是静态幻灯片</p>
+  <div class="demo-box">
+    <video controls preload="metadata" poster="assets/cover.png">
+      <source src="assets/demo.mp4" type="video/mp4">
+      浏览器不支持视频播放，请打开仓库中的 demo/AI漫剧全流程-使用演示-带旁白.mp4
+    </video>
+    <div class="row">
+      <span>流程：工作台 → AI 导演分镜 → 21 镜剧本 → 四机位配图 → Edge 配音 → 投放前质检 → 成本闸门 → 收尾</span>
+      <a href="../demo/AI漫剧全流程-使用演示-带旁白.mp4">在仓库中查看视频文件 →</a>
+    </div>
+  </div>
+</div></section>
+
+<section id="features"><div class="wrap">
+  <h2>把方法论做成系统默认值</h2>
+  <p class="sub">六个真实工程问题，以及对应的做法与结果</p>
+  <div class="cards">
+    <div class="c"><div class="ico" style="background:#e9edfb;color:#2c3c86">🎬</div>
+      <h3>画风不再逐镜漂移</h3><div class="q">问题：像「AI 拼贴」而非一部电影</div>
+      <p>统一色彩脚本 + 5 组光影材质预设（侧逆光 / 青橙 / 体积雾 / PBR 反光 / 高对比）+ 19 键生理微表情词库。</p>
+      <div class="r">→ 提示词里不再出现「他很生气」这种拍不出来的描述</div></div>
+    <div class="c"><div class="ico" style="background:#f3ecff;color:#6f5bd0">🔥</div>
+      <h3>爆点靠设计不靠抽奖</h3><div class="q">问题：剧情靠检测不靠设计</div>
+      <p>爆款总导演预设：前 3 秒视觉奇观、每 15 秒一个爆点、一招拆三镜、情绪只用 10 个标准词。</p>
+      <div class="r">→ 21 镜自检：爆点断档 0 / 首镜奇观命中 / 抽象词 0</div></div>
+    <div class="c"><div class="ico" style="background:#e8f6ee;color:#2f9c68">🎥</div>
+      <h3>多机位合成一个总提示词</h3><div class="q">问题：视频只剩人物特写、环境全丢</div>
+      <p>mergeShotVisual 合并 4 机位共识，pickSceneConsensus 补回环境，只注入本镜实际出场角色。</p>
+      <div class="r">→ 视频按所有文字剧情生成，而非画面碎片堆砌</div></div>
+    <div class="c"><div class="ico" style="background:#fff4e0;color:#c07b16">💰</div>
+      <h3>成本闸门</h3><div class="q">问题：0.5 元/秒，一集烧几十元</div>
+      <p>单价表 + 月度账本 + 生成前报价确认 + 200 元/月硬封顶；静态镜走免费 ffmpeg 运镜。</p>
+      <div class="r">→ 与会员制同量级封顶，每笔花费可查</div></div>
+    <div class="c"><div class="ico" style="background:#e9edfb;color:#2c3c86">🧩</div>
+      <h3>长流程不怕中断</h3><div class="q">问题：跑一半失败就得重来</div>
+      <p>幂等续跑、缺图自动占位、关键帧审核闸门、任务队列与失败日志。</p>
+      <div class="r">→ 21 镜 / 84 秒项目可分批恢复</div></div>
+    <div class="c"><div class="ico" style="background:#fdeaea;color:#c2603c">📦</div>
+      <h3>轻到双击就能用</h3><div class="q">问题：接一堆服务就变重</div>
+      <p>Node 原生 HTTP + 原生前端，零 npm install；离线规则引擎永久可用，联网只做增强。</p>
+      <div class="r">→ 解压后双击 bat，断网照常跑</div></div>
+  </div>
+</div></section>
+
+<section id="architecture"><div class="wrap">
+  <h2>系统流水线</h2>
+  <p class="sub">14 个 SKILL / 5 条预设链，双实现契约 + GATES 校验，离线规则引擎兜底</p>
+  <div class="two">
+    <div class="panel"><img src="architecture.svg" alt="系统流水线架构图"></div>
+    <div class="panel">
+      <table>
+        <tr><th>层</th><th>关键模块</th></tr>
+        <tr><td><b>创作</b></td><td>idea.js · strategy.js · director.js（标准 / 爆款双预设）</td></tr>
+        <tr><td><b>画面</b></td><td>cinematic.js · cast.js · storyboard.js · imageprompts.js</td></tr>
+        <tr><td><b>质量</b></td><td>qc.js 爆点质检 · hitAudit 自检 · 投放前质检</td></tr>
+        <tr><td><b>成本</b></td><td>cost.js 单价表 / 月度账本 / 预算拦截</td></tr>
+        <tr><td><b>成片</b></td><td>render.js · sfx.js · ambience.js · publish.js</td></tr>
+        <tr><td><b>底座</b></td><td>server.js · store.js（字段白名单）· skills/ 契约</td></tr>
+      </table>
+      <p class="sub" style="margin:16px 0 0">工程决策：Node 原生 http 服务 + 原生 JS 前端，不引入构建链；项目状态经 <code>normalizeProject</code> 字段白名单，避免长流程把脏字段写回。</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="cost"><div class="wrap">
+  <h2>成本纪律</h2>
+  <p class="sub">不靠换更便宜的接口，靠先报价、封顶与免费分流</p>
+  <div class="two">
+    <div class="panel">
+      <table>
+        <tr><th>对比</th><th>裸用真视频</th><th>本系统</th></tr>
+        <tr><td>单价</td><td class="warn">0.5 元/秒</td><td>0.5 元/秒（可配置）</td></tr>
+        <tr><td>一集 84 秒</td><td class="warn">约 42 元</td><td>先报价，你确认才生成</td></tr>
+        <tr><td>月度上限</td><td class="warn">无</td><td class="ok">200 元硬封顶</td></tr>
+        <tr><td>静态 / 文戏镜</td><td class="warn">照样按秒付费</td><td class="ok">ffmpeg 运镜 0 元</td></tr>
+        <tr><td>一键全流程</td><td class="warn">可能自动扣费</td><td class="ok">不自动生成付费视频</td></tr>
+        <tr><td>花费可见性</td><td>月底才知道</td><td class="ok">本月已花实时显示</td></tr>
+      </table>
+      <p class="sub" style="margin:14px 0 0">对标：哩布哩布 AI 会员 200 元/月可生成 100+ 条视频（折算约 0.4 元/秒）。</p>
+    </div>
+    <div class="panel">
+      <ol class="steps">
+        <li><b>先报价再花钱</b>：任何视频生成先返回「镜数 × 秒数 × 单价 = 预计花费」，确认后才调用接口。</li>
+        <li><b>月度预算封顶</b>：默认 200 元/月，超出直接拦截；花费记在 <code>data/cost.json</code>（不入库）。</li>
+        <li><b>免费替代</b>：静态 / 文戏镜走 ffmpeg 运镜成片，0 元。</li>
+      </ol>
+      <p class="sub" style="margin:16px 0 0">单价与预算在「能力接入 → 视频生成」配置，本月花费显示在「分镜配图」页。</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="screens"><div class="wrap">
+  <h2>界面一览</h2>
+  <p class="sub">真实项目《我合成了全世界 · 第1集》21 镜数据，非占位图</p>
+  <div class="shots">
+    <div class="shot"><img src="assets/shot-director.png" alt="AI 导演分镜"><div class="t">AI 导演分镜 · 爆款模式</div><div class="d">双预设、系统提示词、爆款自检与一键应用回项目</div></div>
+    <div class="shot"><img src="assets/shot-script.png" alt="剧本分镜"><div class="t">剧本分镜 · 21 镜</div><div class="d">逐镜可编辑景别 / 情绪 / 运镜 / 转场 / 说话人</div></div>
+    <div class="shot"><img src="assets/shot-images.png" alt="分镜配图"><div class="t">分镜配图 · 多机位</div><div class="d">一镜多角度出图、预演晋级、成本与进度看板</div></div>
+    <div class="shot"><img src="assets/shot-cost.png" alt="能力接入"><div class="t">能力接入 · 视频成本闸门</div><div class="d">单价、月度预算（200 元封顶）与所有 Key 统一管理</div></div>
+  </div>
+</div></section>
+
+<section id="trio"><div class="wrap">
+  <h2>三件套</h2>
+  <p class="sub">演示视频开场并排铺开的三份资料</p>
+  <div class="trio">
+    <div class="c"><h3>① 部署与使用全流程</h3><p>一键启动、完整流水线、打包分享、数据安全。</p><code>README.md</code></div>
+    <div class="c"><h3>② 方法论与优化路线</h3><p>为什么「爆款导演 + 成本闸门」是生存技能：十维度诊断与 P0 落地。</p><code>行业级系统优化方案.md</code></div>
+    <div class="c"><h3>③ 系统流水线架构图</h3><p>从创意到发布的十段流水线，标注引擎模块与成本闸门。</p><code>docs/architecture.svg</code></div>
+  </div>
+</div></section>
+
+<section id="start"><div class="wrap">
+  <h2>快速开始</h2>
+  <p class="sub">不需要 npm install，不需要联网</p>
+  <div class="two">
+    <div class="panel">
+      <pre># Windows：双击
+启动漫剧工具.bat
+
+# 或任意系统（Node 22+）
+node server.js
+# → http://127.0.0.1:8848</pre>
+      <p class="sub" style="margin:14px 0 0">首次启动自动探测 ffmpeg、中文字体与素材目录。打不开就先双击 <code>检查环境.bat</code>。</p>
+    </div>
+    <div class="panel">
+      <ol class="steps">
+        <li>新建项目，粘贴小说正文</li>
+        <li>AI 导演分镜选「爆款总导演」，一键应用</li>
+        <li>批量出图 → 配音 → 投放前质检 → 渲染合成</li>
+        <li>发布导出：MP4 + 发布物料 ZIP</li>
+      </ol>
+      <p class="sub" style="margin:16px 0 0">缺图自动占位，流程不中断；关键帧审核闸门与断点续跑保证长时间任务可恢复。</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="docs"><div class="wrap">
+  <h2>仓库文档</h2>
+  <p class="sub">全部文档位于仓库根目录与 docs/ 下</p>
+  <div class="panel doclist">
+    <a href="../README.md">README.md · 项目门面</a>
+    <a href="../功能清单.md">功能清单.md · 页面与能力</a>
+    <a href="../本地打开指南.md">本地打开指南.md</a>
+    <a href="../行业级系统优化方案.md">行业级系统优化方案.md</a>
+    <a href="../生产化改造方案.md">生产化改造方案.md</a>
+    <a href="../提示词模板-Seedance5.0.md">提示词模板-Seedance5.0.md</a>
+    <a href="../诊断报告.md">诊断报告.md</a>
+    <a href="../使用说明.txt">使用说明.txt</a>
+    <a href="github-setup.md">docs/github-setup.md · 建仓与推送</a>
+    <a href="architecture.svg">docs/architecture.svg · 架构图</a>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <span>AI 漫剧全流程 · AI Manju Studio — 从一句创意到可发布的成片，全程本地运行</span>
+  <span>License: MIT · 零第三方依赖 · 无构建步骤</span>
+</div></footer>
+
+</body>
+</html>
