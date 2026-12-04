@@ -81,6 +81,44 @@ node server.js
 
 不需要 `npm install`，不需要联网。首次启动自动探测 ffmpeg、中文字体与素材目录；打不开就先双击 `检查环境.bat`。详细说明见 [本地打开指南.md](本地打开指南.md)。
 
+## GitHub Pages 作品集页面
+
+在线地址：**https://lhh2004.github.io/ai-manhua-studio/** · 仓库：**https://github.com/lhh2004/ai-manhua-studio**
+
+### 构建配置
+
+| 项 | 值 |
+|---|---|
+| 构建方式 | `Deploy from a branch`（纯静态，**无本地构建步骤**） |
+| 分支 / 目录 | `master` / `/docs` |
+| 入口文件 | `docs/index.html` |
+| 页面资源 | `docs/assets/`（封面、演示视频副本、4 张工作台截图）、`docs/architecture.svg` |
+| 认证 | Git Credential Manager（首次推送会弹一次 GitHub 授权，之后免输） |
+
+`docs/index.html` 全部用相对路径引用资源，`docs/assets/demo.mp4` 是演示视频的副本（让 Pages 页面能直接播放）。因此页面自包含，不依赖仓库其他目录；推送成功后 GitHub 会在 **1–2 分钟内自动重建**，无需手动点发布。
+
+### 每次更新怎么提交上去
+
+改完文件后，在干净副本 `F:\商业2.0\ai-manju-repo` 里执行一条命令即可：
+
+```bash
+node deploy.mjs "这次改了什么"
+```
+
+它会依次：① 从主仓库 `local` 拉取新提交 → ② 提交副本里的改动 → ③ `git push origin master` → ④ 反向同步主仓库并提示 Pages 自动重建。不写说明时自动带时间戳。
+
+也可以手动走三步：
+
+```bash
+git pull local master          # 把主仓库的更新带进副本
+git add -A && git commit -m "更新说明"
+git push origin master         # Pages 自动重建
+```
+
+> 两个仓库分工：原项目 `F:\商业2.0\ai漫剧全流程` 是**主仓库**（日常开发，含素材与密钥），
+> `ai-manju-repo` 是**干净副本**（对外发布）。副本的 `local` remote 指向主仓库、`origin` 指向 GitHub，
+> 所以在主仓库里改的内容也能被一键带上去。完整建仓与 Pages 操作记录见 [docs/github-setup.md](docs/github-setup.md)。
+
 ## 目录结构
 
 ```
@@ -95,6 +133,7 @@ ai-manju-repo/
 │  ├─ assets/             # 产品截图与封面
 │  └─ github-setup.md     # 建仓与推送指引
 ├─ demo/                  # 演示视频、封面、旁白、可复现录制脚本
+├─ deploy.mjs             # 一键同步 + 提交 + 推送（Pages 自动重建）
 ├─ 行业级系统优化方案.md  # 方法论与优化路线
 └─ 功能清单.md            # 页面与能力清单
 ```
@@ -118,7 +157,7 @@ ai-manju-repo/
 
 ## 文档索引
 
-[功能清单](功能清单.md) · [本地打开指南](本地打开指南.md) · [行业级系统优化方案](行业级系统优化方案.md) · [生产化改造方案](生产化改造方案.md) · [提示词模板](提示词模板-Seedance5.0.md) · [诊断报告](诊断报告.md) · [使用说明](使用说明.txt) · [作品集单页](docs/index.html)
+[功能清单](功能清单.md) · [本地打开指南](本地打开指南.md) · [行业级系统优化方案](行业级系统优化方案.md) · [生产化改造方案](生产化改造方案.md) · [提示词模板](提示词模板-Seedance5.0.md) · [诊断报告](诊断报告.md) · [使用说明](使用说明.txt) · [作品集单页](docs/index.html) · [建仓与 Pages 指引](docs/github-setup.md) · [一键部署脚本](deploy.mjs)
 
 ---
 
