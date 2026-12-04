@@ -1,5 +1,9 @@
 # 建仓与推送指引
 
+> **✅ 当前状态（2026-12-04）**：仓库已创建并推送完成 —— <https://github.com/lhh2004/ai-manhua-studio>（公开，`master` 分支，4 次提交）。
+> GitHub Pages 已开启（`master` / `/docs`），在线作品集：<https://lhh2004.github.io/ai-manhua-studio/>（首次构建约 1–2 分钟）。
+> 下面的表单值与命令保留作操作记录，无需再执行。
+
 `https://github.com/new` 是**创建仓库的页面**，不是已存在的仓库地址。仓库创建好后才能推送。下面是按项目情况填好的一套值。
 
 ## 1. 在 GitHub「创建新仓库」页面这样填
@@ -20,7 +24,7 @@
 点 **Create repository** 后，得到的地址形如：
 `https://github.com/LHH2004/ai-manhua-studio.git`
 
-## 2. 推送（在干净副本里执行）
+## 2. 推送（已完成）
 
 ```bash
 cd F:/商业2.0/ai-manju-repo
@@ -33,7 +37,7 @@ git push -u origin master
 
 > 当前分支是 `master`（不是 `main`），推送与 Pages 配置都按 `master` 选。
 
-## 3. 打开作品集页面（可选）
+## 3. GitHub Pages（已开启）
 
 推送后：仓库 **Settings → Pages → Build and deployment**：
 
@@ -54,5 +58,6 @@ git push -u origin master
 
 - `F:\商业2.0\ai漫剧全流程\.git` —— 原项目主仓库（含 3 次基础提交）
 - `F:\商业2.0\ai-manju-repo` —— 从主仓库克隆的干净副本，**推送用这份**
+- 副本的 remote：`local` → 主仓库（同步用 `git pull local master`），`origin` → GitHub（推送用 `git push origin master`）
 
 每次在主仓库提交新内容后，在副本里 `git pull` 即可同步，再 `git push` 到 GitHub。
