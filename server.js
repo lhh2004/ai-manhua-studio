@@ -1701,6 +1701,7 @@ async function handleApi(method, pathname, req, res, body, contentType) {
         await store.updateShot(id, shot.index, {
           images: shot.images, imagePrompts: shot.imagePrompts, image: shot.image,
           placeholder: !!shot.placeholder, attempts: shot.attempts, adopted: shot.adopted,
+          lipVideo: '',   // 换图后基于旧图的口型视频已失效，避免成片串旧画面
         });
       }
       const okShots = results.filter((r) => r.ok).length;
