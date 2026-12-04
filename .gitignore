@@ -39,6 +39,10 @@ pnpm-lock.yaml
 
 # ── 开发调试脚本与临时产物 ──
 debug_*.mjs
+test_*.mjs
+tmp*.cjs
+try_*.mjs
+sync_automation.mjs
 brute_force_age.mjs
 decrypt_age*.mjs
 dl_age.mjs

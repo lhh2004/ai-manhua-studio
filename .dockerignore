@@ -1,0 +1,17 @@
+node.exe
+bin/
+data/
+workspace/
+作品资料库/
+分享包/
+libtv/
+*.mjs
+!sync_automation.mjs
+*.bat
+.env
+.git/
+.vscode/
+.trae/
+诊断报告.md
+使用说明.txt
+本地打开指南.md
